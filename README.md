@@ -42,3 +42,12 @@ Durante o desenvolvimento do projeto, ferramentas de Inteligência Artificial fo
 1. Instale as dependências do projeto:
    ```bash
    npm install
+   ```
+
+2. Execute a verificação de tipos e os testes com cobertura:
+   ```bash
+   npm run typecheck
+   npm run test:coverage
+   ```
+
+Para configurar as ferramentas de desenvolvimento, consulte o [guia de instalação](docs/SETUP.md).

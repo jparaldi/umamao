@@ -1,3 +1,36 @@
+# Local agent tooling and credentials
+.agents/
+.codex/
+.aws/
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Dependencies, builds, tests, and local tooling
 node_modules/
+dist/
+build/
 coverage/
 .scannerwork/
+*.tsbuildinfo
+*.log
+
+# Machine-local Spec Kit state
+.specify/memory/.constitution-template.json
+
+# Graphify's machine-local state and cache; shared graphs remain trackable
+graphify-out/cache/
+graphify-out/.graphify_root
+graphify-out/.graphify_python
+graphify-out/.graphify_build_state.json
+graphify-out/.graphify_labels.pending.json
+
+# Operating-system and editor files
+.DS_Store
+Thumbs.db
+*.swp

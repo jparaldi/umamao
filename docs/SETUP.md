@@ -43,8 +43,18 @@ the complete `.agents/` tree and its provenance if that tree remains ignored.
 
 Install Git, Bash, `curl`, `rsync`, and Python **3.11 or newer**. Spec Kit requires Python 3.11+;
 Graphify requires 3.10+. A maintained Node.js LTS release is needed for the npm installation
-route and Ponytail's Node-based plugin hooks. Install Docker Engine or Docker Desktop for the
-optional SonarQube section. The application runtime will be specified by the first stack plan.
+route, the TypeScript project, and Ponytail's Node-based plugin hooks. CI currently uses
+Node.js 22. Install Docker Engine or Docker Desktop for the optional SonarQube section.
+
+Install the project's locked dependencies and run its current CI checks from the repository root:
+
+```bash
+npm ci
+npm run typecheck
+npm run test:coverage
+```
+
+The frontend, database, and deployment choices remain to be documented in an implementation plan.
 
 Install **uv** using its [official installation guide](https://docs.astral.sh/uv/getting-started/installation/).
 For example, download and inspect the installer before running it:
@@ -429,21 +439,9 @@ Extract it into a user-owned tools directory and add its `bin` directory to PATH
 platform-specific distributions include a JRE; the generic distribution has separate Java
 requirements. Verify with `sonar-scanner --version`.
 
-Choose a build-specific scanner instead if the selected application stack calls for one.
-The application has no source tree/test runner yet, so configure source and coverage paths
-when the stack plan establishes them. For example, **if application source is in `src/`**,
-create `sonar-project.properties` with:
-
-```properties
-sonar.projectKey=umamao
-sonar.projectName=Umamao
-sonar.sources=src
-sonar.sourceEncoding=UTF-8
-sonar.exclusions=**/node_modules/**,**/dist/**,**/build/**,**/coverage/**,.agents/**,.codex/**,.specify/**,graphify-out/**
-```
-
-Use the actual source path and add the chosen test/coverage configuration. SonarScanner imports
-coverage; run the project's tests and generate the appropriate report before scanning.
+The repository already has `sonar-project.properties` for the `umamao` project and
+`coverage/lcov.info`. Inspect its source and test paths against the current project layout before
+scanning. SonarScanner imports coverage; run `npm run test:coverage` first to generate the report.
 Keep `.scannerwork/` out of Git using the repository or local exclude file.
 
 From the project root, supply the token interactively in Bash:
@@ -525,8 +523,8 @@ Final checks on a new machine:
   if the cloned branch does not yet include the team's ignore rules.
 
 Record tool/plugin versions and source revisions when upgrading. Preserve the constitution and
-specifications, compare template changes, and re-run the relevant checks. Application install,
-start, and test commands will be added when the implementation plan selects the stack.
+specifications, compare template changes, and re-run the relevant checks. Add application start
+and build commands when those parts of the stack are selected.
 
 ## Verification scope of this guide
 
