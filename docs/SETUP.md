@@ -54,7 +54,16 @@ npm run typecheck
 npm run test:coverage
 ```
 
-The frontend, database, and deployment choices remain to be documented in an implementation plan.
+The selected stack is React + Next.js + TypeScript, a Next.js server backend and PostgreSQL.
+See [the initial frontend plan](../specs/002-initial-frontend/plan.md). Database hosting,
+authentication and deployment are not configured yet.
+
+Run `npm run dev` and open http://localhost:3000. Build with `npm run build`, then
+`npm start` for local production. `npm run typecheck` generates Next route types before tsc.
+Browser checks: `npx playwright install chromium`, `npm run build`, `npm run test:e2e`.
+On Linux, an existing Chromium can be selected with
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e`.
+Fonts and Figma SVG exports are local and include provenance/licenses.
 
 Install **uv** using its [official installation guide](https://docs.astral.sh/uv/getting-started/installation/).
 For example, download and inspect the installer before running it:

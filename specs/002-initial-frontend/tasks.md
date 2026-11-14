@@ -15,7 +15,12 @@
 
 ## Phase 4: Verification and handoff
 - [x] T008 Add browser tests in tests/e2e/home.spec.ts for keyboard/modal behavior, reflow and original assets; inspect reference screenshots.
-- [ ] T009 Run typecheck, coverage, build, browser checks and graph update; record limits in verification.md.
-- [ ] T010 Update README.md, docs/SETUP.md and .github/workflows/ci.yml; review convergence and commit scoped increments.
+- [x] T009 Run typecheck, coverage, build, browser checks and graph update; record limits in verification.md.
+- [x] T010 Update README.md, docs/SETUP.md and .github/workflows/ci.yml; review convergence and commit scoped increments.
 
 Dependencies: T001 → T002 → T003/T006 → T004/T005/T007 → T008 → T009 → T010. Tests precede behavior; downloads and test authoring are independent. Keep edits sequential in this small shared UI. Each implementation commit includes its passing tests.
+
+## Phase 5: Convergence follow-ups
+
+- [ ] T011 Restore the project Graphify CLI and run `graphify update .` to synchronize graphify-out/ (AGENTS.md, partial; CLI unavailable in this environment).
+- [ ] T012 Perform a manual screen-reader walkthrough of src/components/home.tsx and record results in verification.md (Constitution V / SC-004, partial; browser keyboard and automated accessibility checks passed, assistive-technology walkthrough unavailable).
