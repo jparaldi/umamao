@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 for (const width of [320, 390, 768, 1440]) {
-  test(`home layout and original assets at ${width}px`, async ({ page }, testInfo) => {
+  test(`home layout and brand assets at ${width}px`, async ({ page }, testInfo) => {
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.setViewportSize({ width, height: width === 1440 ? 980 : 950 });
@@ -10,25 +10,51 @@ for (const width of [320, 390, 768, 1440]) {
     await page.evaluate(() => document.fonts.ready);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Precisou de uma mão?');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    const expected = width < 768
-      ? { logo: [22, 29.04], cleaning: [18, 22], electrical: [18, 16], repairs: [20, 21], gardening: [20, 20] }
-      : { logo: [27, 35.64], cleaning: [21, 26], electrical: [21, 19], repairs: [24, 25], gardening: [24, 24] };
-    for (const [name, [w, h]] of Object.entries(expected)) {
-      const img = page.locator(`picture img[src*="/${name}-"]`);
+
+    const headerLogo = page.locator('header img[src="/brand/umamao-logo.webp"]');
+    await expect(headerLogo).toBeVisible();
+    const logoSize = await headerLogo.evaluate((element: HTMLImageElement) => ({
+      loaded: element.complete && element.naturalWidth > 0,
+      width: element.getBoundingClientRect().width,
+      height: element.getBoundingClientRect().height,
+    }));
+    expect(logoSize.loaded).toBe(true);
+    expect(logoSize.width).toBeCloseTo(width < 768 ? 38 : 46, 0);
+    expect(logoSize.height).toBeCloseTo(width < 768 ? 26.2 : 31.7, 0);
+
+    const expectedIcons = width < 768
+      ? { cleaning: [18, 22], electrical: [18, 16], repairs: [20, 21], gardening: [20, 20] }
+      : { cleaning: [21, 26], electrical: [21, 19], repairs: [24, 25], gardening: [24, 24] };
+    for (const [name, [w, h]] of Object.entries(expectedIcons)) {
+      const img = page.locator(`picture img[src*="/icons/categories/${name}-"]`);
       await expect(img).toBeVisible();
-      const size = await img.evaluate((element: HTMLImageElement) => ({ loaded: element.complete && element.naturalWidth > 0, src: element.currentSrc, width: element.getBoundingClientRect().width, height: element.getBoundingClientRect().height }));
+      const size = await img.evaluate((element: HTMLImageElement) => ({
+        loaded: element.complete && element.naturalWidth > 0,
+        src: element.currentSrc,
+        width: element.getBoundingClientRect().width,
+        height: element.getBoundingClientRect().height,
+      }));
       expect(size.loaded).toBe(true);
-      expect(size.src).toContain(`${name}-${width < 768 ? 'mobile' : 'desktop'}.svg`);
+      expect(size.src).toContain(`/icons/categories/${name}-${width < 768 ? 'mobile' : 'desktop'}.svg`);
       expect(size.width).toBeCloseTo(w, 0);
       expect(size.height).toBeCloseTo(h, 0);
     }
-    const papaya = page.locator('img[src="/figma/papaya.svg"]');
+
+    const heroLogo = page.locator('aside img[src="/brand/umamao-logo.webp"]');
     if (width >= 768) {
-      await expect(papaya).toBeVisible();
-      const bounds = await papaya.boundingBox();
-      expect(bounds?.width).toBeCloseTo(145, 0);
-      expect(bounds?.height).toBeCloseTo(191.4, 0);
-    } else await expect(papaya).toBeHidden();
+      await expect(heroLogo).toBeVisible();
+      const heroMeta = await heroLogo.evaluate((element: HTMLImageElement) => ({
+        loaded: element.complete && element.naturalWidth > 0,
+        width: element.getBoundingClientRect().width,
+        height: element.getBoundingClientRect().height,
+      }));
+      expect(heroMeta.loaded).toBe(true);
+      expect(heroMeta.width).toBeCloseTo(width < 1200 ? 152 : 196, 0);
+      expect(heroMeta.height).toBeCloseTo(width < 1200 ? 104.8 : 135.1, 0);
+    } else {
+      await expect(heroLogo).toBeHidden();
+    }
+
     expect(errors).toEqual([]);
     expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()).violations).toEqual([]);
     await page.screenshot({ path: testInfo.outputPath(`home-${width}.png`), fullPage: true });

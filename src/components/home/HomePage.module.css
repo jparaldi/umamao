@@ -2,9 +2,9 @@
 .skip { position: absolute; left: 24px; top: -100px; padding: 12px; background: white; z-index: 2; }
 .skip:focus { top: 8px; }
 .header { min-height: 99px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); padding: 28px 0 22px; }
-.brand { display: flex; gap: 9px; align-items: center; text-decoration: none; font-size: 25px; font-weight: 700; line-height: 30px; }
-.brand picture, .cards picture { display: flex; align-items: center; flex-shrink: 0; }
-.brand img, .cards img { display: block; }
+.brand { display: flex; gap: 10px; align-items: center; text-decoration: none; font-size: 25px; font-weight: 700; line-height: 30px; }
+.cards picture { display: flex; align-items: center; flex-shrink: 0; }
+.cards img { display: block; }
 .navigation { display: flex; align-items: center; gap: 35px; padding-right: 59px; }
 .navigation button { background: none; border: 0; padding: 12px 0; font-size: 15px; min-height: 44px; }
 .professional { font-weight: 500; min-width: 160px; text-align: left; }
@@ -28,7 +28,7 @@
 .signature { height: 440px; position: relative; border-radius: 20px; background: var(--pulp); padding: 48px 42px; }
 .signature h2 { max-width: 290px; margin: 0; font-size: 31px; line-height: 35px; letter-spacing: -.6px; }
 .signature p { margin: 41px 0 0 2px; font-size: 16px; line-height: 19px; color: var(--muted); }
-.papaya { position: absolute; left: 59.46%; top: 130px; }
+.papaya { position: absolute; right: 36px; top: 150px; }
 .signature > span { position: absolute; left: 45px; bottom: 54px; font-size: 13px; line-height: 16px; font-weight: 700; color: #a63a1e; }
 .categories { padding: 39px 0 108px; }
 .categories h2 { margin: 0; font-size: 28px; line-height: 34px; }
@@ -50,7 +50,7 @@
   .signature { padding: 32px 24px; }
   .signature h2 { font-size: 26px; line-height: 30px; }
   .signature p { margin-top: 20px; max-width: 160px; }
-  .papaya { left: auto; right: 24px; top: 210px; }
+  .papaya { right: 24px; top: 220px; }
   .cards { gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .navigation { padding-right: 0; gap: 20px; }
 }

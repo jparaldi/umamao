@@ -1,8 +1,4 @@
-export interface ServiceCategory {
-  id: string;
-  name: string;
-  icon: string;
-}
+export { INITIAL_CATEGORIES, findCategoryById, type ServiceCategory } from './categories';
 
 export interface WhatsAppBookingInput {
   professionalPhone: string;
@@ -11,17 +7,6 @@ export interface WhatsAppBookingInput {
   scheduledDate: string;
   status: 'pending' | 'confirmed' | 'rejected' | 'completed' | 'cancelled';
 }
-
-// Categorias iniciais definidas no RFC
-export const INITIAL_CATEGORIES: readonly ServiceCategory[] = [
-  { id: 'cleaning', name: 'Faxina e limpeza residencial', icon: 'cleaning_services' },
-  { id: 'electrical', name: 'Serviços elétricos', icon: 'electrical_services' },
-  { id: 'plumbing', name: 'Serviços hidráulicos (encanador)', icon: 'plumbing' },
-  { id: 'furniture', name: 'Montagem de móveis', icon: 'handyman' },
-  { id: 'painting', name: 'Pintura', icon: 'format_paint' },
-  { id: 'gardening', name: 'Jardinagem', icon: 'yard' },
-  { id: 'repairs', name: 'Pequenos reparos domésticos', icon: 'home_repair_service' },
-];
 
 // Mantem apenas digitos e garante DDI 55 (Brasil)
 export function normalizePhone(phone: string): string {
@@ -46,8 +31,4 @@ export function buildWhatsAppBookingUrl(input: WhatsAppBookingInput): string {
   const message = `Olá, ${input.professionalName.trim()}! Meu agendamento de ${input.serviceName.trim()} para ${input.scheduledDate.trim()} foi confirmado pelo Umamao.`;
 
   return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
-}
-
-export function findCategoryById(id: string): ServiceCategory | undefined {
-  return INITIAL_CATEGORIES.find((cat) => cat.id === id.trim().toLowerCase());
 }

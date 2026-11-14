@@ -2,8 +2,8 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import Home from '../../src/components/home';
-import { INITIAL_CATEGORIES } from '../../src/domain/whatsapp';
+import HomePage from '../../src/components/home/HomePage';
+import { INITIAL_CATEGORIES } from '../../src/domain/categories';
 
 beforeAll(() => {
   // jsdom has no native modal implementation; focus containment is tested in Chromium.
@@ -13,7 +13,7 @@ beforeAll(() => {
 afterEach(cleanup);
 
 function setup() {
-  render(<Home />);
+  render(<HomePage />);
   return { user: userEvent.setup(), category: screen.getByRole('combobox', { name: 'Tipo' }), location: screen.getByRole('textbox', { name: 'Local' }) };
 }
 
@@ -23,6 +23,14 @@ describe('initial home', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Precisou de uma mão?');
     expect(screen.getByText('Você escolhe o horário. O profissional responde ao pedido.')).toBeVisible();
     for (const item of INITIAL_CATEGORIES) expect(within(category).getByRole('option', { name: item.name })).toHaveValue(item.id);
+  });
+
+  it('uses the new brand logo and organized category icons without legacy figma brand paths', () => {
+    const { container } = render(<HomePage />);
+    const brandImages = container.querySelectorAll('img[src="/brand/umamao-logo.webp"]');
+    expect(brandImages).toHaveLength(2);
+    expect(container.querySelector('img[src*="/figma/"]')).toBeNull();
+    expect(container.querySelectorAll('picture source[srcset^="/icons/categories/"]')).toHaveLength(4);
   });
 
   it.each([['Limpeza', 'cleaning'], ['Elétrica', 'electrical'], ['Reparos', 'repairs'], ['Jardinagem', 'gardening']])('selects %s and focuses the location', async (label, id) => {

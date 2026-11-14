@@ -1,0 +1,25 @@
+.logo {
+  display: block;
+  height: auto;
+  flex-shrink: 0;
+}
+
+.header {
+  width: 46px;
+}
+
+.hero {
+  width: 196px;
+}
+
+@media (min-width: 768px) and (max-width: 1199px) {
+  .hero {
+    width: 152px;
+  }
+}
+
+@media (max-width: 767px) {
+  .header {
+    width: 38px;
+  }
+}
