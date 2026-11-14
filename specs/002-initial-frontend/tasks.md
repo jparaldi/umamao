@@ -2,7 +2,7 @@
 
 ## Phase 1: Planning and foundation
 - [x] T001 Inspect Figma references and record spec, plan, research and UI contract in specs/002-initial-frontend/.
-- [ ] T002 Configure Next.js, React, type checking and component-test tools in package.json, tsconfig.json, vitest.config.ts and .gitignore.
+- [x] T002 Configure Next.js, React, type checking and component-test tools in package.json, tsconfig.json, vitest.config.ts and .gitignore.
 
 ## Phase 2: US1 — Home and category selection
 - [ ] T003 Write and observe failing rendering/category tests in tests/unit/home.test.tsx.

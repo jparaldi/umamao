@@ -10,3 +10,5 @@ Checked 2026-11-14.
 - Accessibility baseline unchanged: https://www.w3.org/TR/WCAG22/
 - Security baseline unchanged, stable ASVS 5.0.0: https://asvs.owasp.org/
 - Alternatives: Vite + separate API adds deployment/integration work; Nest adds unnecessary scaffolding. User selected integrated Next.js. PostgreSQL chosen; Supabase was only a prior suggestion and is not adopted.
+
+- npm audit found 10 advisories in the inherited Vitest 2 toolchain. Updated Vitest and coverage together to 4.1.12 (Node 22 compatible); installation audit reports zero advisories. Revalidate existing tests after migration.

@@ -34,3 +34,9 @@ graphify-out/.graphify_labels.pending.json
 .DS_Store
 Thumbs.db
 *.swp
+
+# Next.js and browser test artifacts
+.next/
+out/
+playwright-report/
+test-results/
