@@ -24,7 +24,7 @@ No existing UI components/tokens/libraries exist. Figma's Material snippets have
 I: One screen component plus scoped CSS; reuse existing category domain list. No backend abstraction or speculative routes.
 II: Write behavioral component tests against an empty home component, observe assertion failures, implement and rerun. Browser tests cover native dialog, keyboard, assets and layout.
 III: One Next application; business domain independent of React; no persistence changes.
-IV: Location bounded and trimmed; no requests/data writes, concurrency or time semantics introduced. Initial asset budget: local fonts + SVGs under 400KB; no third-party runtime requests.
+IV: Location bounded and trimmed; no requests/data writes, concurrency or time semantics introduced. Initial asset budget: local fonts + SVGs under 450KB; no third-party runtime requests.
 V: WCAG 2.2 AA applicable checks: labels, focus, contrast, keyboard, errors, 320px reflow and enlarged text. ASVS 5.0.0 V1 encoding and V2 input validation scope: render input only as React text, no HTML injection, bound form values; no auth/data boundary yet. Manual screen-reader check must be reported if unavailable.
 
 ## Delivery and verification

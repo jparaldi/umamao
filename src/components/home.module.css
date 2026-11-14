@@ -1,0 +1,86 @@
+.shell { max-width: 1440px; min-height: 980px; padding: 0 76px; margin: auto; }
+.skip { position: absolute; left: 24px; top: -100px; padding: 12px; background: white; z-index: 2; }
+.skip:focus { top: 8px; }
+.header { min-height: 99px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); padding: 28px 0 22px; }
+.brand { display: flex; gap: 9px; align-items: center; text-decoration: none; font-size: 25px; font-weight: 700; line-height: 30px; }
+.brand picture, .cards picture { display: flex; align-items: center; flex-shrink: 0; }
+.brand img, .cards img { display: block; }
+.navigation { display: flex; align-items: center; gap: 35px; padding-right: 59px; }
+.navigation button { background: none; border: 0; padding: 12px 0; font-size: 15px; min-height: 44px; }
+.professional { font-weight: 500; min-width: 160px; text-align: left; }
+.signIn { font-weight: 700; min-width: 90px; text-align: left; }
+.hero { display: grid; grid-template-columns: minmax(0, 650fr) minmax(0, 555fr); gap: 79px; padding: 56px 4px 55px 0; border-bottom: 1px solid var(--line); }
+.introduction { padding-top: 9px; }
+.introduction h1 { font-size: 59px; line-height: 63px; letter-spacing: -2.5px; margin: 0; }
+.description { max-width: 560px; font-size: 20px; line-height: 29px; color: var(--muted); margin: 25px 0 0 2px; }
+.form { margin: 23px 0 0 2px; max-width: 370px; display: grid; gap: 12px; }
+.field { display: flex; flex-direction: column; min-height: 56px; border-radius: 4px 4px 0 0; border-bottom: 1px solid #79747e; background: #f0ebe5; padding: 8px 16px 6px; font-family: 'Roboto', sans-serif; }
+.field > span { color: #49454f; font-size: 12px; line-height: 16px; letter-spacing: .4px; }
+.field select, .field input { width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; color: #1d1b20; font: inherit; font-size: 16px; line-height: 24px; letter-spacing: .5px; }
+.field select { appearance: none; cursor: pointer; }
+.field input::placeholder { color: #1d1b20; opacity: 1; }
+.field:focus-within { outline: 2px solid var(--ink); outline-offset: 3px; }
+.field select:focus-visible, .field input:focus-visible { outline: 0; }
+.submitRow { width: 250px; margin-top: 14px; min-height: 48px; display: flex; align-items: center; justify-content: center; }
+.primary { border: 0; background: var(--ink); color: white; border-radius: 28px; padding: 10px 16px; min-height: 44px; font: 500 14px/20px 'Roboto', sans-serif; }
+.primary:hover { background: #493e36; }
+.process { color: var(--muted); font-size: 14px; line-height: 20px; margin: 17px 0 0 2px; }
+.signature { height: 440px; position: relative; border-radius: 20px; background: var(--pulp); padding: 48px 42px; }
+.signature h2 { max-width: 290px; margin: 0; font-size: 31px; line-height: 35px; letter-spacing: -.6px; }
+.signature p { margin: 41px 0 0 2px; font-size: 16px; line-height: 19px; color: var(--muted); }
+.papaya { position: absolute; left: 59.46%; top: 130px; }
+.signature > span { position: absolute; left: 45px; bottom: 54px; font-size: 13px; line-height: 16px; font-weight: 700; color: #a63a1e; }
+.categories { padding: 39px 0 108px; }
+.categories h2 { margin: 0; font-size: 28px; line-height: 34px; }
+.categories > p { margin: 8px 0 0 2px; color: var(--muted); font-size: 16px; line-height: 19px; }
+.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; max-width: 1172px; margin: 41px 0 0 2px; }
+.cards button { background: white; border: 2px solid transparent; border-radius: 14px; min-height: 80px; display: flex; gap: 24px; align-items: center; padding: 18px; font-size: 16px; line-height: 19px; font-weight: 700; text-align: left; }
+.cards button:hover, .cards button[aria-pressed='true'] { border-color: var(--ink); }
+.mobileCopy { display: none; }
+.error { color: #a22622; margin: 8px 0 0; font-size: 14px; line-height: 20px; }
+.dialog { max-width: 480px; width: calc(100% - 48px); border: 1px solid var(--line); border-radius: 20px; padding: 28px; color: var(--ink); background: var(--paper); }
+.dialog::backdrop { background: rgb(37 33 30 / .45); }
+.dialog h2 { margin: 0; font-size: 26px; line-height: 1.2; }
+.dialog p { margin: 20px 0 24px; line-height: 1.6; overflow-wrap: anywhere; }
+.secondary { display: block; background: transparent; border: 0; min-height: 44px; padding: 12px 0 0; font-weight: 700; text-decoration: underline; }
+@media (min-width: 768px) and (max-width: 1199px) {
+  .shell { padding-inline: 40px; }
+  .hero { gap: 32px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .introduction h1 { font-size: 46px; line-height: 1.1; }
+  .signature { padding: 32px 24px; }
+  .signature h2 { font-size: 26px; line-height: 30px; }
+  .signature p { margin-top: 20px; max-width: 160px; }
+  .papaya { left: auto; right: 24px; top: 210px; }
+  .cards { gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .navigation { padding-right: 0; gap: 20px; }
+}
+@media (max-width: 767px) {
+  .shell { min-height: 950px; padding: 0 24px; }
+  .header { min-height: 78px; padding: 17px 0; }
+  .brand { font-size: 22px; line-height: 26px; }
+  .navigation { padding: 0; }
+  .navigation .professional { display: none; }
+  .navigation .signIn { font-size: 14px; min-width: 61px; }
+  .hero { display: block; padding: 31px 0 30px; }
+  .introduction { padding: 0; }
+  .introduction h1 { font-size: 40px; line-height: 43px; letter-spacing: -1.2px; }
+  .introduction h1 span { display: block; }
+  .description { margin: 15px 0 0; font-size: 16px; line-height: 22px; max-width: 334px; }
+  .form { margin: 39px 0 0; max-width: none; }
+  .submitRow { width: 100%; margin-top: 4px; }
+  .process { margin: 23px 0 0; font-size: 13px; line-height: 18px; max-width: 335px; }
+  .signature { display: none; }
+  .categories { padding: 27px 0 116px; }
+  .categories h2 { font-size: 24px; line-height: 29px; }
+  .categories > p { margin: 10px 0 0; font-size: 14px; line-height: 17px; }
+  .desktopCopy { display: none; }
+  .mobileCopy { display: inline; }
+  .cards { margin: 29px 4px 0 0; gap: 14px 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cards button { min-height: 68px; border-radius: 12px; padding: 12px; gap: 16px; font-size: 14px; line-height: 17px; }
+}
+@media (max-width: 359px) {
+  .cards button { gap: 8px; padding: 10px; font-size: 13px; }
+  .introduction h1 { font-size: 36px; }
+}
+
+.cards button span { min-width: 0; overflow-wrap: anywhere; }

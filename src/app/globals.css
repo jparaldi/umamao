@@ -1,0 +1,12 @@
+@font-face { font-family: 'DM Sans'; src: url('/fonts/dm-sans-400.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'DM Sans'; src: url('/fonts/dm-sans-500.ttf') format('truetype'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'DM Sans'; src: url('/fonts/dm-sans-700.ttf') format('truetype'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Roboto'; src: url('/fonts/roboto-400.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Roboto'; src: url('/fonts/roboto-500.ttf') format('truetype'); font-weight: 500; font-display: swap; }
+:root { --paper: #faf8f3; --ink: #25211e; --muted: #625a54; --line: #e7dfd7; --pulp: #f5e5d7; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: 'DM Sans', sans-serif; }
+button, input, select { font: inherit; }
+a, button { color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid #426955; outline-offset: 4px; }
