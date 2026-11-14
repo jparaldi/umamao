@@ -78,3 +78,31 @@ npm run test:e2e
 
 O teste inicia e encerra um servidor de produção na porta 3100. Para usar um Chromium já instalado no Linux: `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e`.
 A suíte verifica teclado, modais, assets, reflow e acessibilidade automatizada; não substitui avaliação manual com leitor de tela.
+
+## Estrutura do projeto
+
+```text
+umamao/
+├── src/
+│   ├── app/                  # Rotas e layout global do Next.js App Router
+│   ├── components/
+│   │   ├── brand/            # Componente reutilizável da marca Umamao
+│   │   └── home/             # Tela inicial responsiva e estilos com escopo
+│   └── domain/               # Regras de negócio independentes de UI (categorias, WhatsApp)
+├── public/
+│   ├── brand/                # Logo oficial otimizada e favicon
+│   ├── icons/categories/     # Ícones SVG das categorias e licenças/proveniência
+│   └── fonts/                # Fontes locais (DM Sans e Roboto) e licenças
+├── tests/
+│   ├── setup.ts              # Configuração compartilhada do ambiente de teste
+│   ├── unit/                 # Testes unitários e de componentes (Vitest + RTL)
+│   └── e2e/                  # Testes de navegador e acessibilidade (Playwright + axe)
+├── docs/                     # Guias operacionais e setup de ambiente
+└── specs/                    # Especificações, planos e verificações por incremento
+```
+
+## Fluxo de envio ao GitHub
+
+A branch `master` possui a ruleset ativa **QoC enforcement rule** no GitHub:
+- **Sem push direto na `master`:** crie uma branch de trabalho (ex.: `feat/minha-alteracao`), faça o push dela e abra um **Pull Request** (requer 1 aprovação, histórico linear e cobertura mínima).
+- **Commits assinados obrigatórios:** todos os commits enviados à `master` precisam de assinatura verificada (SSH ou GPG) configurada no Git e cadastrada na conta do GitHub.
