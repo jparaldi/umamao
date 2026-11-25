@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useRef, useState, type FormEvent } from 'react';
 import { INITIAL_CATEGORIES } from '../../domain/categories';
 import { BrandLogo } from '../brand/BrandLogo';
@@ -12,17 +14,6 @@ const featured = [
   { id: 'gardening', label: 'Jardinagem' },
 ];
 
-const accountNotices = {
-  customer: {
-    title: 'Sua conta no Umamao',
-    text: 'Em breve, você poderá entrar para acompanhar seus pedidos. O acesso à conta ainda está em desenvolvimento.',
-  },
-  professional: {
-    title: 'Uma mão para o seu trabalho',
-    text: 'Em breve, publique seus serviços, organize sua disponibilidade e responda aos pedidos pelo Umamao. A área profissional ainda está em desenvolvimento.',
-  },
-};
-
 function CategoryIcon({ name }: { name: string }) {
   return (
     <picture>
@@ -33,17 +24,16 @@ function CategoryIcon({ name }: { name: string }) {
 }
 
 /**
- * Renders the initial responsive Umamao home screen with category discovery,
- * location input validation, and accessible informational dialogs.
+ * Renders the responsive Umamao home screen with category discovery,
+ * location validation, and navigation to real search and account flows.
  */
 export default function HomePage() {
+  const router = useRouter();
   const [categoryId, setCategoryId] = useState('');
   const [location, setLocation] = useState('');
   const [hasSubmitted, setHasSubmitted] = useState(false);
-  const [notice, setNotice] = useState({ ...accountNotices.customer, showProfessional: true });
   const categoryRef = useRef<HTMLSelectElement>(null);
   const locationRef = useRef<HTMLInputElement>(null);
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const category = INITIAL_CATEGORIES.find((item) => item.id === categoryId);
   const nextErrors = {
     category: category ? undefined : 'Escolha uma categoria.',
@@ -54,11 +44,6 @@ export default function HomePage() {
         : undefined,
   };
   const errors: { category?: string; location?: string } = hasSubmitted ? nextErrors : {};
-
-  function showAccount(kind: 'customer' | 'professional') {
-    setNotice({ ...accountNotices[kind], showProfessional: kind === 'customer' });
-    if (!dialogRef.current?.open) dialogRef.current?.showModal();
-  }
 
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -71,12 +56,11 @@ export default function HomePage() {
       locationRef.current?.focus();
       return;
     }
-    setNotice({
-      title: 'Busca em preparação',
-      text: `${category.name} em ${location.trim()}. A busca por profissionais ainda não está conectada. Nenhuma solicitação foi enviada.`,
-      showProfessional: false,
+    const params = new URLSearchParams({
+      category: category.id,
+      location: location.trim(),
     });
-    dialogRef.current?.showModal();
+    router.push(`/profissionais?${params.toString()}`);
   }
 
   return (
@@ -85,17 +69,17 @@ export default function HomePage() {
         Pular para o conteúdo
       </a>
       <header className={styles.header}>
-        <a href="/" className={styles.brand} aria-label="Umamao — início">
+        <Link href="/" className={styles.brand} aria-label="Umamao — início">
           <BrandLogo variant="header" />
           <span>umamao</span>
-        </a>
+        </Link>
         <nav aria-label="Acesso à conta" className={styles.navigation}>
-          <button className={styles.professional} onClick={() => showAccount('professional')}>
+          <Link href="/entrar?role=professional" className={styles.professional}>
             Para profissionais
-          </button>
-          <button className={styles.signIn} onClick={() => showAccount('customer')}>
+          </Link>
+          <Link href="/entrar" className={styles.signIn}>
             Entrar
-          </button>
+          </Link>
         </nav>
       </header>
       <main id="conteudo" tabIndex={-1}>
@@ -123,9 +107,9 @@ export default function HomePage() {
                     <option value="" disabled>
                       Escolha uma categoria
                     </option>
-                    {INITIAL_CATEGORIES.map((category) => (
-                      <option key={category.id} value={category.id}>
-                        {category.name}
+                    {INITIAL_CATEGORIES.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
                       </option>
                     ))}
                   </select>
@@ -187,40 +171,23 @@ export default function HomePage() {
             <span className={styles.mobileCopy}>Escolha um tipo de serviço.</span>
           </p>
           <div className={styles.cards}>
-            {featured.map((category) => (
+            {featured.map((item) => (
               <button
-                key={category.id}
+                key={item.id}
                 type="button"
-                aria-pressed={categoryId === category.id}
+                aria-pressed={categoryId === item.id}
                 onClick={() => {
-                  setCategoryId(category.id);
+                  setCategoryId(item.id);
                   locationRef.current?.focus();
                 }}
               >
-                <CategoryIcon name={category.id} />
-                <span>{category.label}</span>
+                <CategoryIcon name={item.id} />
+                <span>{item.label}</span>
               </button>
             ))}
           </div>
         </section>
       </main>
-      <dialog
-        ref={dialogRef}
-        className={styles.dialog}
-        aria-labelledby="aviso-titulo"
-        aria-describedby="aviso-texto"
-      >
-        <h2 id="aviso-titulo">{notice.title}</h2>
-        <p id="aviso-texto">{notice.text}</p>
-        <button className={styles.primary} onClick={() => dialogRef.current?.close()} autoFocus>
-          Voltar ao início
-        </button>
-        {notice.showProfessional && (
-          <button className={styles.secondary} onClick={() => showAccount('professional')}>
-            Conhecer a área profissional
-          </button>
-        )}
-      </dialog>
     </div>
   );
 }
