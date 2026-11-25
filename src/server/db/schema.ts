@@ -63,6 +63,16 @@ CREATE INDEX IF NOT EXISTS bookings_professional_created_idx ON bookings (profes
 CREATE UNIQUE INDEX IF NOT EXISTS bookings_one_confirmed_slot_idx
   ON bookings (availability_slot_id)
   WHERE status = 'confirmed';
+
+CREATE TABLE IF NOT EXISTS favorite_professionals (
+  customer_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  professional_id UUID NOT NULL REFERENCES professional_profiles(user_id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (customer_id, professional_id)
+);
+
+CREATE INDEX IF NOT EXISTS favorite_professionals_customer_created_idx
+  ON favorite_professionals (customer_id, created_at DESC);
 `;
 
 export async function applySchema(db: DbClient): Promise<void> {
