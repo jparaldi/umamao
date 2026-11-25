@@ -10,8 +10,10 @@
   continue work that does not depend on the answer.
 - This is a web marketplace MVP for customers and service professionals. The current domain
   code uses TypeScript and Vitest; CI uses Node.js 22. Install with `npm ci` and run
-  `npm run typecheck` and `npm run test:coverage` for the current CI checks. The frontend,
-  database, and deployment stack remain to be chosen and documented in a plan.
+  `npm run typecheck` and `npm run test:coverage` for the current CI checks. The selected stack is
+  React + Next.js + TypeScript, Next.js on the server, and
+  PostgreSQL. See `specs/002-initial-frontend/plan.md`; database hosting and deployment
+  remain unconfigured. Run `npm run build` and `npm run test:e2e` for frontend changes.
 
 ## Project initialization and tooling
 

@@ -12,36 +12,52 @@
 
 O **Umamao** é uma plataforma web que conecta clientes que precisam de serviços do dia a dia (como limpeza, serviços elétricos, hidráulicos, pintura, jardinagem, montagem de móveis e pequenos reparos) a profissionais disponíveis para realizá-los.
 
-Principais funcionalidades do sistema:
+Funcionalidades previstas para o sistema:
 - **Catálogo e busca:** listagem de profissionais por categoria (com ícones SVG do Google Material Symbols), localização, disponibilidade e avaliação.
 - **Perfil e agenda do profissional:** exibição de especialidades, região atendida, avaliações e horários disponíveis.
 - **Solicitação e confirmação de agendamento:** registro de pedidos pendentes pelo cliente e aceite ou recusa pelo painel do profissional.
 - **Integração com WhatsApp:** geração automática de link (`wa.me`) com mensagem pré-preenchida contendo serviço e data após a confirmação do agendamento.
 - **Avaliações pós-serviço:** registro de estrelas e comentários vinculados exclusivamente a atendimentos concluídos.
 
+## Estado atual e execução
+
+A página inicial responsiva está implementada em Next.js a partir dos frames desktop e celular do Figma. Os atalhos selecionam categorias e o formulário valida o local. Busca real, contas e agendamentos ainda não estão conectados; os botões explicam essa limitação sem criar dados fictícios.
+
+```bash
+npm ci
+npm run dev
+```
+
+Abra http://localhost:3000. Para produção local: `npm run build` e `npm start`.
+O banco escolhido é PostgreSQL; nenhum serviço de banco ou autenticação foi provisionado.
+Veja [o plano e os testes deste incremento](specs/002-initial-frontend/plan.md) e [as verificações realizadas](specs/002-initial-frontend/verification.md).
+
 ## Tecnologias
 
+- **Frontend:** React + Next.js App Router + TypeScript, CSS Modules e fontes locais.
+- **Backend:** Next.js no servidor; operações de negócio serão implementadas em próximos incrementos.
+- **Banco:** PostgreSQL (escolhido, ainda não conectado).
 - **Linguagem:** TypeScript (Node.js LTS) para tipagem estática e compartilhamento de regras de domínio.
 - **Testes de Unidade e Cobertura:** [Vitest](https://vitest.dev/) com provedor `@vitest/coverage-v8`, configurado com *quality gate* mínimo de **80% de cobertura** (linhas, funções, branches e statements).
 - **Análise Estática e Qualidade:** SonarQube Community Build / SonarScanner integrados via relatório `lcov.info`.
-- **CI/CD:** GitHub Actions configurado com matriz de execução automática em **Linux (`ubuntu-latest`), macOS (`macos-latest`) e Windows (`windows-latest`)** a cada commit e pull request.
+- **CI:** GitHub Actions configurado com matriz de execução automática em **Linux (`ubuntu-latest`), macOS (`macos-latest`) e Windows (`windows-latest`)** a cada commit e pull request.
 
 ## Uso de IA
 
 Durante o desenvolvimento do projeto, ferramentas de Inteligência Artificial foram utilizadas como apoio em engenharia de software:
 - **Google Gemini & OpenAI Codex (com Spec Kit / Graphify):** auxílio na estruturação modular do repositório, definição da especificação (`RFC.md` e governança), configuração da esteira multi-OS no GitHub Actions e elaboração de casos de teste unitários focados em comportamento e casos de borda.
-- Todas as regras de negócio, validações e configurações geradas com assistência de IA foram revisadas, executadas localmente e validadas pela suíte automatizada de testes antes de cada commit.
+- As verificações de cada incremento são registradas com seus resultados e limitações; o registro atual inclui testes de domínio/interface, build e testes no navegador.
 
 ## Execução dos testes
 
 ### Pré-requisitos
-- **Node.js** (versão 20 LTS ou 22 LTS) e **npm** instalados.
+- **Node.js 22** (mesma versão principal do CI) e **npm** instalados.
 
 ### Passo a passo local
 
 1. Instale as dependências do projeto:
    ```bash
-   npm install
+   npm ci
    ```
 
 2. Execute a verificação de tipos e os testes com cobertura:
@@ -51,3 +67,42 @@ Durante o desenvolvimento do projeto, ferramentas de Inteligência Artificial fo
    ```
 
 Para configurar as ferramentas de desenvolvimento, consulte o [guia de instalação](docs/SETUP.md).
+
+### Testes no navegador
+
+```bash
+npx playwright install chromium
+npm run build
+npm run test:e2e
+```
+
+O teste inicia e encerra um servidor de produção na porta 3100. Para usar um Chromium já instalado no Linux: `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e`.
+A suíte verifica teclado, modais, assets, reflow e acessibilidade automatizada; não substitui avaliação manual com leitor de tela.
+
+## Estrutura do projeto
+
+```text
+umamao/
+├── src/
+│   ├── app/                  # Rotas e layout global do Next.js App Router
+│   ├── components/
+│   │   ├── brand/            # Componente reutilizável da marca Umamao
+│   │   └── home/             # Tela inicial responsiva e estilos com escopo
+│   └── domain/               # Regras de negócio independentes de UI (categorias, WhatsApp)
+├── public/
+│   ├── brand/                # Logo oficial otimizada e favicon
+│   ├── icons/categories/     # Ícones SVG das categorias e licenças/proveniência
+│   └── fonts/                # Fontes locais (DM Sans e Roboto) e licenças
+├── tests/
+│   ├── setup.ts              # Configuração compartilhada do ambiente de teste
+│   ├── unit/                 # Testes unitários e de componentes (Vitest + RTL)
+│   └── e2e/                  # Testes de navegador e acessibilidade (Playwright + axe)
+├── docs/                     # Guias operacionais e setup de ambiente
+└── specs/                    # Especificações, planos e verificações por incremento
+```
+
+## Fluxo de envio ao GitHub
+
+A branch `master` possui a ruleset ativa **QoC enforcement rule** no GitHub:
+- **Sem push direto na `master`:** crie uma branch de trabalho (ex.: `feat/minha-alteracao`), faça o push dela e abra um **Pull Request** (requer 1 aprovação, histórico linear e cobertura mínima).
+- **Commits assinados obrigatórios:** todos os commits enviados à `master` precisam de assinatura verificada (SSH ou GPG) configurada no Git e cadastrada na conta do GitHub.

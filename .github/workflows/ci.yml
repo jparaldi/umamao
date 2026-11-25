@@ -33,3 +33,14 @@ jobs:
 
       - name: Run unit tests and enforce 80% coverage
         run: npm run test:coverage
+
+      - name: Build production application
+        run: npm run build
+
+      - name: Install Chromium for browser checks
+        if: runner.os == 'Linux'
+        run: npx playwright install --with-deps chromium
+
+      - name: Verify browser behavior and accessibility
+        if: runner.os == 'Linux'
+        run: npm run test:e2e
