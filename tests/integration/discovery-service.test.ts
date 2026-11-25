@@ -39,6 +39,26 @@ describe('server/services/discoveryService', () => {
     const highRated = await searchProfessionals(db, { minRating: '4.9' }, now);
     expect(highRated.every((p) => (p.ratingAverage ?? 0) >= 4.9)).toBe(true);
 
+    const alphabetical = await searchProfessionals(db, { sort: 'name' }, now);
+    expect(alphabetical.map((professional) => professional.name)).toEqual([
+      'Carla Nogueira',
+      'Diego Ferreira',
+      'Fernanda Lima',
+      'Juliana Costa',
+      'Marcos Tavares',
+      'Rafael Oliveira',
+    ]);
+
+    const byRating = await searchProfessionals(db, { sort: 'rating' }, now);
+    expect(byRating.map((professional) => professional.name)).toEqual([
+      'Carla Nogueira',
+      'Fernanda Lima',
+      'Rafael Oliveira',
+      'Marcos Tavares',
+      'Juliana Costa',
+      'Diego Ferreira',
+    ]);
+
     const detail = await getPublicProfessionalById(db, DEMO_PROFESSIONALS[0]!.id, now);
     expect(detail).not.toBeNull();
     expect(detail?.availableSlots.length).toBe(2);

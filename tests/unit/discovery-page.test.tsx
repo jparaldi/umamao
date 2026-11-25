@@ -110,4 +110,19 @@ describe('DiscoveryView', () => {
       '/profissionais?category=electrical&location=Vila+Mariana&availability=available',
     );
   });
+
+  it('offers explicit sorting and preserves it in the search URL', async () => {
+    const user = userEvent.setup();
+    render(
+      <DiscoveryView
+        initialUser={null}
+        initialFilters={{ category: '', location: '', availability: '', minRating: '' }}
+        initialProfessionals={[]}
+      />,
+    );
+
+    await user.selectOptions(screen.getByLabelText('Ordenar por'), 'name');
+    await user.click(screen.getByRole('button', { name: 'Aplicar filtros' }));
+    expect(pushMock).toHaveBeenCalledWith('/profissionais?sort=name');
+  });
 });

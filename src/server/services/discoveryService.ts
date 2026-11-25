@@ -63,6 +63,14 @@ export async function searchProfessionals(
 
   params.push(filters.limit);
   const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+  const orderBy =
+    filters.sort === 'name'
+      ? 'u.name ASC'
+      : filters.sort === 'rating'
+        ? 'p.rating_average DESC NULLS LAST, u.name ASC'
+        : `(COALESCE(avail.available_slots_count, 0) > 0) DESC,
+           p.rating_average DESC NULLS LAST,
+           u.name ASC`;
 
   const sql = `
     SELECT
@@ -91,10 +99,7 @@ export async function searchProfessionals(
         )
     ) avail ON TRUE
     ${whereClause}
-    ORDER BY
-      (COALESCE(avail.available_slots_count, 0) > 0) DESC,
-      p.rating_average DESC NULLS LAST,
-      u.name ASC
+    ORDER BY ${orderBy}
     LIMIT $${params.length}
   `;
 

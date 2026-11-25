@@ -19,6 +19,7 @@ interface DiscoveryViewProps {
     location: string;
     availability: string;
     minRating: string;
+    sort?: string;
   };
   initialError?: string | null;
 }
@@ -35,6 +36,7 @@ export function DiscoveryView({
   const [location, setLocation] = useState(initialFilters.location);
   const [onlyAvailable, setOnlyAvailable] = useState(initialFilters.availability === 'available');
   const [minRating, setMinRating] = useState(initialFilters.minRating);
+  const [sort, setSort] = useState(initialFilters.sort ?? 'recommended');
 
   function handleFilterSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -43,6 +45,7 @@ export function DiscoveryView({
     if (location.trim()) params.set('location', location.trim());
     if (onlyAvailable) params.set('availability', 'available');
     if (minRating) params.set('minRating', minRating);
+    if (sort !== 'recommended') params.set('sort', sort);
     const qs = params.toString();
     router.push(qs ? `/profissionais?${qs}` : '/profissionais');
   }
@@ -107,6 +110,20 @@ export function DiscoveryView({
                 <option value="4">4,0 ou mais</option>
                 <option value="4.5">4,5 ou mais</option>
                 <option value="4.8">4,8 ou mais</option>
+              </select>
+            </div>
+
+            <div className={shared.field}>
+              <label htmlFor="filtro-ordenacao">Ordenar por</label>
+              <select
+                id="filtro-ordenacao"
+                className={shared.select}
+                value={sort}
+                onChange={(e) => setSort(e.target.value)}
+              >
+                <option value="recommended">Recomendados</option>
+                <option value="rating">Melhor avaliação</option>
+                <option value="name">Nome (A–Z)</option>
               </select>
             </div>
 

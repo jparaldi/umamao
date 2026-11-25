@@ -23,7 +23,7 @@ Funcionalidades previstas para o sistema:
 
 O **MVP essencial** do Umamao está implementado ponta a ponta em Next.js App Router + PostgreSQL:
 - **Contas e papéis (`/entrar`):** cadastro e login de **clientes** e **profissionais** com hash `scrypt` e sessões em cookies `HttpOnly`.
-- **Busca e filtros (`/profissionais`):** busca por categoria, bairro/cidade informado manualmente, disponibilidade e avaliação (sem filtro de preço), com profissionais de demonstração claramente rotulados.
+- **Busca e filtros (`/profissionais`):** busca por categoria, bairro/cidade informado manualmente, disponibilidade e avaliação, com ordenação por avaliação ou nome (sem filtro de preço), e profissionais demonstrativos claramente rotulados.
 - **Perfil público (`/profissionais/[id]`):** apresentação, especialidades, região, horários livres e exemplos ilustrativos de trabalhos nos perfis demonstrativos, sem exposição pública de telefone ou e-mail.
 - **Favoritos (`/favoritos`):** clientes autenticados podem salvar profissionais na busca ou no perfil e consultar/remover sua lista privada.
 - **Agendamento e WhatsApp (`/meus-pedidos` e `/painel`):** cliente envia solicitações (`pending`), profissional gerencia disponibilidade e aceita ou recusa no painel com prevenção atômica de conflitos no PostgreSQL, e o link de WhatsApp (`wa.me`) com serviço e data é liberado apenas após a confirmação.

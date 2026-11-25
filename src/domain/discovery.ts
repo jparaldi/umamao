@@ -2,12 +2,14 @@ import { findCategoryById } from './categories';
 
 export const MAX_DISCOVERY_LIMIT = 24;
 export const MAX_LOCATION_LENGTH = 100;
+export type DiscoverySort = 'recommended' | 'rating' | 'name';
 
 export interface DiscoveryFilters {
   categoryId?: string;
   location?: string;
   onlyAvailable: boolean;
   minRating?: number;
+  sort: DiscoverySort;
   limit: number;
 }
 
@@ -35,6 +37,12 @@ export function parseDiscoveryQuery(
 
   const onlyAvailable = query.availability === 'available';
 
+  const rawSort = query.sort?.trim() || 'recommended';
+  if (rawSort !== 'recommended' && rawSort !== 'rating' && rawSort !== 'name') {
+    return { ok: false, error: 'Ordenação inválida.' };
+  }
+  const sort: DiscoverySort = rawSort;
+
   let minRating: number | undefined;
   const rawRating = query.minRating?.trim();
   if (rawRating) {
@@ -61,6 +69,7 @@ export function parseDiscoveryQuery(
       location,
       onlyAvailable,
       minRating,
+      sort,
       limit,
     },
   };

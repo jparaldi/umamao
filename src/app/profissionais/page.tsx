@@ -19,6 +19,7 @@ export default async function ProfissionaisPage({
     location?: string;
     availability?: string;
     minRating?: string;
+    sort?: string;
   }>;
 }) {
   const params = await searchParams;
@@ -37,6 +38,7 @@ export default async function ProfissionaisPage({
       location: params.location,
       availability: params.availability,
       minRating: params.minRating,
+      sort: params.sort,
     });
   } catch (err) {
     error = err instanceof AppError ? err.message : 'Não foi possível carregar os profissionais.';
@@ -52,6 +54,7 @@ export default async function ProfissionaisPage({
         location: params.location ?? '',
         availability: params.availability ?? '',
         minRating: params.minRating ?? '',
+        sort: params.sort ?? 'recommended',
       }}
       initialError={error}
     />

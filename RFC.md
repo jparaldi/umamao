@@ -31,7 +31,7 @@ As categorias serão apresentadas com **ícones do Google em SVG** (por exemplo,
 | Nº | Funcionalidade | Como deve funcionar |
 |---|---|---|
 | 1 | Busca por localização | Buscar profissionais por bairro, cidade ou região atendida; começar com localização informada manualmente. |
-| 2 | Filtros | Filtrar por categoria, avaliação, localização e disponibilidade. **Sem filtro de preço no MVP.** |
+| 2 | Filtros | Filtrar por categoria, avaliação, localização e disponibilidade; ordenar por avaliação ou nome. **Sem filtro de preço no MVP.** |
 | 3 | Categorias com ícones | Exibir catálogo de serviços com ícones Google em SVG. |
 | 5 | Solicitação personalizada | Cliente descreve um serviço que não encontrou no catálogo; a plataforma registra a necessidade para possível atendimento. |
 | 6 | Perfil público | Foto, apresentação, especialidades, região de atendimento, avaliações e disponibilidade do profissional. |
