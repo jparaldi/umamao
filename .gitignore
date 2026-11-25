@@ -40,3 +40,4 @@ Thumbs.db
 out/
 playwright-report/
 test-results/
+.data/
