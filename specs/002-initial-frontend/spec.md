@@ -16,6 +16,7 @@ Independent test: open the home on desktop and phone; select a service and enter
 2. A valid submission shows the selected service and trimmed location in a dismissible dialog explaining that real search is not connected yet. It creates no booking and invents no professionals.
 3. Entrar and Para profissionais show an explanatory dialog; no credentials are collected.
 4. Dialogs close by the close button or Escape and restore focus to their trigger. Editing or closing preserves form values.
+5. After the first submission, field errors reflect the current values without another submission, including category shortcuts. A corrected field loses its error message and invalid state while other invalid fields retain theirs.
 
 ## Requirements
 

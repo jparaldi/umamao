@@ -73,10 +73,17 @@ test('keyboard selection, validation, native modal containment and return focus'
   await submit.click();
   await expect(category).toBeFocused();
   await category.selectOption('cleaning');
+  await expect(category).toHaveAttribute('aria-invalid', 'false');
+  await expect(category).not.toHaveAttribute('aria-describedby');
+  await expect(page.getByText('Escolha uma categoria.', { exact: true })).toHaveCount(0);
+  await expect(location).toHaveAttribute('aria-invalid', 'true');
   await location.fill('   ');
   await submit.click();
   await expect(location).toBeFocused();
   await location.fill('Belo Horizonte');
+  await expect(location).toHaveAttribute('aria-invalid', 'false');
+  await expect(location).not.toHaveAttribute('aria-describedby');
+  await expect(page.getByText('Informe um bairro ou uma cidade.', { exact: true })).toHaveCount(0);
   await submit.focus();
   await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Busca em preparação' });

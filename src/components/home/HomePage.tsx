@@ -39,11 +39,21 @@ function CategoryIcon({ name }: { name: string }) {
 export default function HomePage() {
   const [categoryId, setCategoryId] = useState('');
   const [location, setLocation] = useState('');
-  const [errors, setErrors] = useState<{ category?: string; location?: string }>({});
+  const [hasSubmitted, setHasSubmitted] = useState(false);
   const [notice, setNotice] = useState({ ...accountNotices.customer, showProfessional: true });
   const categoryRef = useRef<HTMLSelectElement>(null);
   const locationRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const category = INITIAL_CATEGORIES.find((item) => item.id === categoryId);
+  const nextErrors = {
+    category: category ? undefined : 'Escolha uma categoria.',
+    location: !location.trim()
+      ? 'Informe um bairro ou uma cidade.'
+      : location.length > 100
+        ? 'Use até 100 caracteres para o local.'
+        : undefined,
+  };
+  const errors: { category?: string; location?: string } = hasSubmitted ? nextErrors : {};
 
   function showAccount(kind: 'customer' | 'professional') {
     setNotice({ ...accountNotices[kind], showProfessional: kind === 'customer' });
@@ -52,16 +62,7 @@ export default function HomePage() {
 
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const category = INITIAL_CATEGORIES.find((item) => item.id === categoryId);
-    const nextErrors = {
-      category: category ? undefined : 'Escolha uma categoria.',
-      location: !location.trim()
-        ? 'Informe um bairro ou uma cidade.'
-        : location.length > 100
-          ? 'Use até 100 caracteres para o local.'
-          : undefined,
-    };
-    setErrors(nextErrors);
+    setHasSubmitted(true);
     if (!category) {
       categoryRef.current?.focus();
       return;

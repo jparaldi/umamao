@@ -22,5 +22,5 @@ Dependencies: T001 → T002 → T003/T006 → T004/T005/T007 → T008 → T009 �
 
 ## Phase 5: Convergence follow-ups
 
-- [ ] T011 Restore the project Graphify CLI and run `graphify update .` to synchronize graphify-out/ (AGENTS.md, partial; CLI unavailable in this environment).
+- [x] T011 Restore the project Graphify CLI and run `graphify update .` to synchronize graphify-out/ (2026-11-25: pinned CLI installed temporarily in /tmp; AST graph refreshed).
 - [ ] T012 Perform a manual screen-reader walkthrough of src/components/home.tsx and record results in verification.md (Constitution V / SC-004, partial; browser keyboard and automated accessibility checks passed, assistive-technology walkthrough unavailable).

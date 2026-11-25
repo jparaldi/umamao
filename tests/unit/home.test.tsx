@@ -35,9 +35,15 @@ describe('initial home', () => {
 
   it.each([['Limpeza', 'cleaning'], ['Elétrica', 'electrical'], ['Reparos', 'repairs'], ['Jardinagem', 'gardening']])('selects %s and focuses the location', async (label, id) => {
     const { user, category, location } = setup();
+    await user.click(screen.getByRole('button', { name: 'Buscar profissionais' }));
     await user.click(screen.getByRole('button', { name: label }));
     expect(category).toHaveValue(id);
     expect(location).toHaveFocus();
+    expect(category).toHaveAttribute('aria-invalid', 'false');
+    expect(category).not.toHaveAttribute('aria-describedby');
+    expect(screen.queryByText('Escolha uma categoria.')).not.toBeInTheDocument();
+    expect(location).toHaveAttribute('aria-invalid', 'true');
+    expect(location).toHaveAccessibleDescription('Informe um bairro ou uma cidade.');
   });
 
   it('associates required errors and focuses the first invalid field', async () => {
@@ -59,6 +65,37 @@ describe('initial home', () => {
     expect(category).toHaveValue('plumbing');
   });
 
+  it('clears the category error on selection without clearing the location error', async () => {
+    const { user, category, location } = setup();
+    await user.click(screen.getByRole('button', { name: 'Buscar profissionais' }));
+    await user.selectOptions(category, 'plumbing');
+    expect(category).toHaveAttribute('aria-invalid', 'false');
+    expect(category).not.toHaveAttribute('aria-describedby');
+    expect(screen.queryByText('Escolha uma categoria.')).not.toBeInTheDocument();
+    expect(location).toHaveAttribute('aria-invalid', 'true');
+    expect(location).toHaveAccessibleDescription('Informe um bairro ou uma cidade.');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('clears the location error only when valid without clearing the category error', async () => {
+    const { user, category, location } = setup();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Buscar profissionais' }));
+    await user.type(location, '   ');
+    expect(location).toHaveAttribute('aria-invalid', 'true');
+    expect(location).toHaveAccessibleDescription('Informe um bairro ou uma cidade.');
+    await user.type(location, 'Centro');
+    expect(location).toHaveAttribute('aria-invalid', 'false');
+    expect(location).not.toHaveAttribute('aria-describedby');
+    expect(screen.queryByText('Informe um bairro ou uma cidade.')).not.toBeInTheDocument();
+    expect(category).toHaveAttribute('aria-invalid', 'true');
+    expect(category).toHaveAccessibleDescription('Escolha uma categoria.');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await user.clear(location);
+    expect(location).toHaveAttribute('aria-invalid', 'true');
+    expect(location).toHaveAccessibleDescription('Informe um bairro ou uma cidade.');
+  });
+
   it('bounds location input, including programmatic overlength values', async () => {
     const { user, category, location } = setup();
     expect(location).toHaveAttribute('maxlength', '100');
@@ -67,6 +104,10 @@ describe('initial home', () => {
     await user.click(screen.getByRole('button', { name: 'Buscar profissionais' }));
     expect(location).toHaveAccessibleDescription('Use até 100 caracteres para o local.');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    fireEvent.change(location, { target: { value: 'a'.repeat(100) } });
+    expect(location).toHaveAttribute('aria-invalid', 'false');
+    expect(location).not.toHaveAttribute('aria-describedby');
+    expect(screen.queryByText('Use até 100 caracteres para o local.')).not.toBeInTheDocument();
   });
 
   it('explains unavailable search, safely displays input and preserves it on close', async () => {

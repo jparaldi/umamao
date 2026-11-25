@@ -31,3 +31,12 @@ Native select/input/button/dialog replace unmapped Material design-kit snippets;
 ## Convergence review
 
 Reviewed FR-001–FR-005, SC-001–SC-004, both user stories and the five constitution principles against implementation and checks. Buildable initial-screen behavior is present. Graph synchronization and manual assistive-technology verification remain explicit follow-ups before treating the verification gates as complete; see T011–T012.
+
+## Validation correction — 2026-11-25
+
+- Errors now derive from current form values after the first submission. Category selection (including all four shortcuts) and valid location edits remove the corresponding message, `aria-describedby` and invalid state immediately; other invalid fields keep their errors. Clearing a corrected location restores its required error.
+- TDD: before changing runtime code, seven regression cases failed because corrected fields retained `aria-invalid="true"`. All 13 component tests then passed, covering whitespace, the 100-character boundary, field independence and shortcuts.
+- `npm run typecheck` passed after restoring the explicit optional error-field type. `npm run test:coverage` passed all 22 tests with 100% measured statements, branches, functions and lines.
+- `npm run build` passed outside the sandbox after the documented TypeScript output-parsing restriction occurred inside it. `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e` passed all six tests, including immediate error removal, keyboard/modal behavior and automated axe checks. The first browser assertion counted an unrelated empty alert outside the form; it was narrowed to the actual validation message before the successful rerun.
+- Graphify 0.9.97 was installed in an isolated temporary environment under /tmp. Query and `graphify update .` succeeded, refreshing the tracked AST graph; this resolves T011, not a permanent machine-wide installation or semantic document refresh.
+- No manual screen-reader walkthrough, other browser engines, remote Node 22 CI or SonarQube scan was performed for this correction. Project-local Spec Kit/Impeccable skills remain unavailable; existing specifications and governance were preserved.
