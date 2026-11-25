@@ -73,6 +73,22 @@ CREATE TABLE IF NOT EXISTS favorite_professionals (
 
 CREATE INDEX IF NOT EXISTS favorite_professionals_customer_created_idx
   ON favorite_professionals (customer_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS custom_service_requests (
+  id UUID PRIMARY KEY,
+  customer_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  professional_id UUID NOT NULL REFERENCES professional_profiles(user_id) ON DELETE CASCADE,
+  title TEXT NOT NULL CHECK (char_length(title) BETWEEN 4 AND 100),
+  details TEXT NOT NULL CHECK (char_length(details) BETWEEN 10 AND 1000),
+  status TEXT NOT NULL CHECK (status IN ('pending', 'accepted', 'refused')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  decided_at TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS custom_service_requests_customer_created_idx
+  ON custom_service_requests (customer_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS custom_service_requests_professional_created_idx
+  ON custom_service_requests (professional_id, created_at DESC);
 `;
 
 export async function applySchema(db: DbClient): Promise<void> {

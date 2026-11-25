@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { formatBookingDateTimeBr, type BookingStatus } from '../../domain/booking';
 import type { CustomerBookingItem } from '../../server/services/bookingService';
+import type { CustomServiceRequestItem } from '../../server/services/customServiceRequestService';
 import { SiteHeader, type HeaderUser } from '../layout/SiteHeader';
 import shared from '../shared/page.module.css';
 
@@ -17,9 +18,11 @@ const STATUS_META: Record<BookingStatus, { label: string; badgeClass: string }> 
 export function MyBookingsView({
   user,
   bookings,
+  customRequests = [],
 }: {
   user: HeaderUser;
   bookings: CustomerBookingItem[];
+  customRequests?: CustomServiceRequestItem[];
 }) {
   const [selectedFilter, setSelectedFilter] = useState<'all' | 'pending' | 'confirmed' | 'closed'>(
     'all',
@@ -47,7 +50,7 @@ export function MyBookingsView({
           </p>
         </div>
 
-        {bookings.length === 0 ? (
+        {bookings.length === 0 && customRequests.length === 0 ? (
           <section className={`${shared.card} ${shared.stack}`}>
             <h2 style={{ margin: 0 }}>Você ainda não enviou solicitações</h2>
             <p className={shared.muted} style={{ margin: 0 }}>
@@ -167,6 +170,29 @@ export function MyBookingsView({
                 </article>
               );
             })}
+          </section>
+        )}
+
+        {customRequests.length > 0 && (
+          <section className={`${shared.stack}`} aria-labelledby="meus-personalizados" style={{ marginTop: 28 }}>
+            <h2 id="meus-personalizados" style={{ margin: 0 }}>Pedidos personalizados</h2>
+            {customRequests.map((request) => (
+              <article key={request.id} className={`${shared.card} ${shared.stack}`}>
+                <div className={shared.row} style={{ justifyContent: 'space-between' }}>
+                  <h3 style={{ margin: 0 }}>{request.title}</h3>
+                  <span className={`${shared.badge} ${request.status === 'pending' ? shared.badgePending : request.status === 'accepted' ? shared.badgeConfirmed : shared.badgeRefused}`}>
+                    {request.status === 'pending' ? 'Pendente' : request.status === 'accepted' ? 'Aceito' : 'Recusado'}
+                  </span>
+                </div>
+                <p style={{ margin: 0 }}>{request.details}</p>
+                <p className={shared.muted} style={{ margin: 0 }}>
+                  Profissional: <strong>{request.participantName}</strong>
+                </p>
+                <Link href={`/profissionais/${request.participantId}`} className={shared.muted}>
+                  Ver perfil profissional
+                </Link>
+              </article>
+            ))}
           </section>
         )}
       </main>

@@ -227,4 +227,41 @@ describe('ProfessionalPanelView', () => {
       expect.objectContaining({ method: 'PUT' }),
     );
   });
+
+  it('lets the addressed professional accept a pending custom request', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({ request: { id: 'custom-1', status: 'accepted' } }),
+        { status: 200 },
+      ),
+    );
+
+    render(
+      <ProfessionalPanelView
+        user={proUser}
+        initialSlots={[]}
+        initialBookings={[]}
+        initialSummary={{ availableSlots: 0, pendingRequests: 0, confirmedBookings: 0 }}
+        initialProfile={initialProfile}
+        initialCustomRequests={[
+          {
+            id: 'custom-1',
+            title: 'Instalação de ventilador',
+            details: 'Preciso instalar dois ventiladores de teto.',
+            status: 'pending',
+            createdAt: '2026-11-25T15:00:00.000Z',
+            decidedAt: null,
+            participantName: 'Ana',
+            participantId: 'customer-1',
+            participantRole: 'customer',
+          },
+        ]}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Aceitar' }));
+    expect(await screen.findByText('Pedido personalizado aceito.')).toBeInTheDocument();
+    expect(screen.getByText('Aceito')).toBeInTheDocument();
+  });
 });

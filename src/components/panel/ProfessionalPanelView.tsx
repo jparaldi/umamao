@@ -7,6 +7,7 @@ import type { ProfessionalSlotItem } from '../../server/services/availabilitySer
 import type { ProfessionalBookingItem } from '../../server/services/bookingService';
 import type { ProfessionalDashboardSummary } from '../../server/services/professionalDashboardService';
 import type { MyProfessionalProfile } from '../../server/services/professionalProfileService';
+import type { CustomServiceRequestItem } from '../../server/services/customServiceRequestService';
 import { SiteHeader, type HeaderUser } from '../layout/SiteHeader';
 import { INITIAL_CATEGORIES } from '../../domain/categories';
 import shared from '../shared/page.module.css';
@@ -24,6 +25,7 @@ interface ProfessionalPanelViewProps {
   initialBookings: ProfessionalBookingItem[];
   initialSummary: ProfessionalDashboardSummary;
   initialProfile: MyProfessionalProfile;
+  initialCustomRequests?: CustomServiceRequestItem[];
 }
 
 export function ProfessionalPanelView({
@@ -32,10 +34,12 @@ export function ProfessionalPanelView({
   initialBookings,
   initialSummary,
   initialProfile,
+  initialCustomRequests = [],
 }: ProfessionalPanelViewProps) {
   const router = useRouter();
   const [slots, setSlots] = useState<ProfessionalSlotItem[]>(initialSlots);
   const [bookings, setBookings] = useState<ProfessionalBookingItem[]>(initialBookings);
+  const [customRequests, setCustomRequests] = useState(initialCustomRequests);
   const [summary, setSummary] = useState(initialSummary);
   const [profileFeedback, setProfileFeedback] = useState<{ kind: 'error' | 'success'; text: string } | null>(null);
   const [date, setDate] = useState('');
@@ -43,6 +47,7 @@ export function ProfessionalPanelView({
   const [endTime, setEndTime] = useState('11:00');
   const [slotFeedback, setSlotFeedback] = useState<{ kind: 'error' | 'success'; text: string } | null>(null);
   const [bookingFeedback, setBookingFeedback] = useState<{ kind: 'error' | 'success'; text: string } | null>(null);
+  const [customFeedback, setCustomFeedback] = useState<{ kind: 'error' | 'success'; text: string } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [profileName, setProfileName] = useState(initialProfile.name);
   const [profileBio, setProfileBio] = useState(initialProfile.bio);
@@ -132,6 +137,40 @@ export function ProfessionalPanelView({
         ? current.filter((id) => id !== categoryId)
         : [...current, categoryId],
     );
+  }
+
+  async function handleCustomDecision(requestId: string, decision: 'accept' | 'refuse') {
+    setCustomFeedback(null);
+    setBusyId(requestId);
+    try {
+      const res = await fetch(`/api/custom-requests/${requestId}/decision`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ decision }),
+      });
+      const data = (await res.json()) as {
+        request?: { id: string; status: 'accepted' | 'refused' };
+        error?: string;
+      };
+      if (!res.ok || !data.request) {
+        setCustomFeedback({ kind: 'error', text: data.error ?? 'Não foi possível registrar a decisão.' });
+        return;
+      }
+      setCustomRequests((current) =>
+        current.map((item) =>
+          item.id === requestId ? { ...item, status: data.request!.status } : item,
+        ),
+      );
+      setCustomFeedback({
+        kind: 'success',
+        text: data.request.status === 'accepted' ? 'Pedido personalizado aceito.' : 'Pedido personalizado recusado.',
+      });
+      router.refresh();
+    } catch {
+      setCustomFeedback({ kind: 'error', text: 'Erro de conexão ao registrar a decisão.' });
+    } finally {
+      setBusyId(null);
+    }
   }
 
   async function handleDeleteSlot(slotId: string) {
@@ -366,6 +405,39 @@ export function ProfessionalPanelView({
                   </article>
                 );
               })}
+            </div>
+          )}
+        </section>
+
+        <section className={`${shared.card} ${shared.stack}`} aria-labelledby="personalizados-titulo">
+          <h2 id="personalizados-titulo" style={{ margin: 0 }}>Pedidos personalizados</h2>
+          {customFeedback && (
+            <p className={customFeedback.kind === 'error' ? shared.alertError : shared.alertSuccess} role={customFeedback.kind === 'error' ? 'alert' : 'status'} style={{ margin: 0 }}>
+              {customFeedback.text}
+            </p>
+          )}
+          {customRequests.length === 0 ? (
+            <p className={shared.muted} style={{ margin: 0 }}>Nenhum pedido personalizado recebido.</p>
+          ) : (
+            <div className={shared.stack}>
+              {customRequests.map((request) => (
+                <article key={request.id} className={`${shared.card} ${shared.stack}`}>
+                  <div className={shared.row} style={{ justifyContent: 'space-between' }}>
+                    <h3 style={{ margin: 0 }}>{request.title}</h3>
+                    <span className={`${shared.badge} ${request.status === 'pending' ? shared.badgePending : request.status === 'accepted' ? shared.badgeConfirmed : shared.badgeRefused}`}>
+                      {request.status === 'pending' ? 'Pendente' : request.status === 'accepted' ? 'Aceito' : 'Recusado'}
+                    </span>
+                  </div>
+                  <p style={{ margin: 0 }}>{request.details}</p>
+                  <p className={shared.muted} style={{ margin: 0 }}>Cliente: {request.participantName}</p>
+                  {request.status === 'pending' && (
+                    <div className={shared.row}>
+                      <button type="button" className={shared.primaryBtn} disabled={busyId === request.id} onClick={() => handleCustomDecision(request.id, 'accept')}>Aceitar</button>
+                      <button type="button" className={shared.dangerBtn} disabled={busyId === request.id} onClick={() => handleCustomDecision(request.id, 'refuse')}>Recusar</button>
+                    </div>
+                  )}
+                </article>
+              ))}
             </div>
           )}
         </section>

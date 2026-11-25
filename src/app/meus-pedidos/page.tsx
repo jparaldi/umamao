@@ -4,6 +4,7 @@ import { MyBookingsView } from '../../components/bookings/MyBookingsView';
 import { getSessionUser, SESSION_COOKIE_NAME } from '../../server/auth/session';
 import { getDb } from '../../server/db';
 import { listCustomerBookings } from '../../server/services/bookingService';
+import { listMyCustomServiceRequests } from '../../server/services/customServiceRequestService';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,6 +20,9 @@ export default async function MeusPedidosPage() {
     redirect('/painel');
   }
 
-  const bookings = await listCustomerBookings(db, user);
-  return <MyBookingsView user={user} bookings={bookings} />;
+  const [bookings, customRequests] = await Promise.all([
+    listCustomerBookings(db, user),
+    listMyCustomServiceRequests(db, user),
+  ]);
+  return <MyBookingsView user={user} bookings={bookings} customRequests={customRequests} />;
 }

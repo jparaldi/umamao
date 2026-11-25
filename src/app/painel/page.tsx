@@ -7,6 +7,7 @@ import { listMyAvailability } from '../../server/services/availabilityService';
 import { listProfessionalBookings } from '../../server/services/bookingService';
 import { getProfessionalDashboardSummary } from '../../server/services/professionalDashboardService';
 import { getMyProfessionalProfile } from '../../server/services/professionalProfileService';
+import { listMyCustomServiceRequests } from '../../server/services/customServiceRequestService';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,11 +23,12 @@ export default async function PainelPage() {
     redirect('/meus-pedidos');
   }
 
-  const [slots, bookings, summary, profile] = await Promise.all([
+  const [slots, bookings, summary, profile, customRequests] = await Promise.all([
     listMyAvailability(db, user),
     listProfessionalBookings(db, user),
     getProfessionalDashboardSummary(db, user),
     getMyProfessionalProfile(db, user),
+    listMyCustomServiceRequests(db, user),
   ]);
 
   return (
@@ -36,6 +38,7 @@ export default async function PainelPage() {
       initialBookings={bookings}
       initialSummary={summary}
       initialProfile={profile}
+      initialCustomRequests={customRequests}
     />
   );
 }

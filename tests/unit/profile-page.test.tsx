@@ -109,4 +109,40 @@ describe('ProfessionalProfileView', () => {
       '/meus-pedidos',
     );
   });
+
+  it('sends a custom request directly to the professional without requiring an available slot', async () => {
+    const user = userEvent.setup();
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ request: { id: 'custom-1', status: 'pending' } }), { status: 201 }),
+    );
+    const customer = {
+      id: 'cust-1',
+      name: 'Ana',
+      email: 'ana@test.com',
+      role: 'customer' as const,
+      isDemo: false,
+    };
+
+    render(
+      <ProfessionalProfileView
+        initialUser={customer}
+        professional={{ ...sampleProfessional, availableSlots: [], availableSlotsCount: 0 }}
+      />,
+    );
+    await user.type(screen.getByLabelText('Resumo do serviço'), 'Instalação de ventilador');
+    await user.type(
+      screen.getByLabelText('Descreva o que precisa'),
+      'Preciso instalar dois ventiladores de teto.',
+    );
+    await user.click(screen.getByRole('button', { name: 'Enviar pedido personalizado' }));
+
+    expect(await screen.findByText(/Pedido personalizado enviado/i)).toBeInTheDocument();
+    expect(fetchSpy).toHaveBeenCalledWith(
+      '/api/custom-requests',
+      expect.objectContaining({
+        method: 'POST',
+        body: expect.stringContaining(sampleProfessional.id),
+      }),
+    );
+  });
 });
