@@ -20,6 +20,14 @@ const proUser = {
   role: 'professional' as const,
   isDemo: false,
 };
+const initialProfile = {
+  name: 'Carla Nogueira',
+  email: 'carla@test.com',
+  bio: 'Limpeza residencial detalhada.',
+  serviceRegion: 'Pinheiros, São Paulo',
+  phoneWhatsapp: '5511999998888',
+  categories: ['cleaning'],
+};
 
 describe('ProfessionalPanelView', () => {
   it('shows an overview based on complete dashboard totals', () => {
@@ -29,6 +37,7 @@ describe('ProfessionalPanelView', () => {
         initialSlots={[]}
         initialBookings={[]}
         initialSummary={{ availableSlots: 3, pendingRequests: 2, confirmedBookings: 1 }}
+        initialProfile={initialProfile}
       />,
     );
 
@@ -89,6 +98,7 @@ describe('ProfessionalPanelView', () => {
           },
         ]}
         initialSummary={{ availableSlots: 0, pendingRequests: 2, confirmedBookings: 0 }}
+        initialProfile={initialProfile}
       />,
     );
 
@@ -133,6 +143,7 @@ describe('ProfessionalPanelView', () => {
           },
         ]}
         initialSummary={{ availableSlots: 0, pendingRequests: 1, confirmedBookings: 0 }}
+        initialProfile={initialProfile}
       />,
     );
 
@@ -169,6 +180,7 @@ describe('ProfessionalPanelView', () => {
         initialSlots={[]}
         initialBookings={[]}
         initialSummary={{ availableSlots: 0, pendingRequests: 0, confirmedBookings: 0 }}
+        initialProfile={initialProfile}
       />,
     );
     expect(screen.getByText('Nenhuma solicitação recebida até o momento.')).toBeInTheDocument();
@@ -180,5 +192,39 @@ describe('ProfessionalPanelView', () => {
     expect(await screen.findByText('Horário publicado com sucesso.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Remover' }));
     expect(await screen.findByText('Horário removido.')).toBeInTheDocument();
+  });
+
+  it('saves edited professional profile fields', async () => {
+    const user = userEvent.setup();
+    const updatedProfile = {
+      ...initialProfile,
+      name: 'Carla Nogueira Lima',
+      serviceRegion: 'Centro, São Paulo',
+    };
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ profile: updatedProfile }), { status: 200 }),
+    );
+
+    render(
+      <ProfessionalPanelView
+        user={proUser}
+        initialSlots={[]}
+        initialBookings={[]}
+        initialSummary={{ availableSlots: 0, pendingRequests: 0, confirmedBookings: 0 }}
+        initialProfile={initialProfile}
+      />,
+    );
+
+    await user.clear(screen.getByLabelText('Nome completo'));
+    await user.type(screen.getByLabelText('Nome completo'), updatedProfile.name);
+    await user.clear(screen.getByLabelText('Região de atendimento'));
+    await user.type(screen.getByLabelText('Região de atendimento'), updatedProfile.serviceRegion);
+    await user.click(screen.getByRole('button', { name: 'Salvar perfil' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Perfil atualizado');
+    expect(fetchSpy).toHaveBeenCalledWith(
+      '/api/professionals/me',
+      expect.objectContaining({ method: 'PUT' }),
+    );
   });
 });

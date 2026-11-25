@@ -6,7 +6,9 @@ import { formatBookingDateTimeBr, type BookingStatus } from '../../domain/bookin
 import type { ProfessionalSlotItem } from '../../server/services/availabilityService';
 import type { ProfessionalBookingItem } from '../../server/services/bookingService';
 import type { ProfessionalDashboardSummary } from '../../server/services/professionalDashboardService';
+import type { MyProfessionalProfile } from '../../server/services/professionalProfileService';
 import { SiteHeader, type HeaderUser } from '../layout/SiteHeader';
+import { INITIAL_CATEGORIES } from '../../domain/categories';
 import shared from '../shared/page.module.css';
 
 const STATUS_META: Record<BookingStatus, { label: string; badgeClass: string }> = {
@@ -21,6 +23,7 @@ interface ProfessionalPanelViewProps {
   initialSlots: ProfessionalSlotItem[];
   initialBookings: ProfessionalBookingItem[];
   initialSummary: ProfessionalDashboardSummary;
+  initialProfile: MyProfessionalProfile;
 }
 
 export function ProfessionalPanelView({
@@ -28,17 +31,24 @@ export function ProfessionalPanelView({
   initialSlots,
   initialBookings,
   initialSummary,
+  initialProfile,
 }: ProfessionalPanelViewProps) {
   const router = useRouter();
   const [slots, setSlots] = useState<ProfessionalSlotItem[]>(initialSlots);
   const [bookings, setBookings] = useState<ProfessionalBookingItem[]>(initialBookings);
   const [summary, setSummary] = useState(initialSummary);
+  const [profileFeedback, setProfileFeedback] = useState<{ kind: 'error' | 'success'; text: string } | null>(null);
   const [date, setDate] = useState('');
   const [startTime, setStartTime] = useState('09:00');
   const [endTime, setEndTime] = useState('11:00');
   const [slotFeedback, setSlotFeedback] = useState<{ kind: 'error' | 'success'; text: string } | null>(null);
   const [bookingFeedback, setBookingFeedback] = useState<{ kind: 'error' | 'success'; text: string } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [profileName, setProfileName] = useState(initialProfile.name);
+  const [profileBio, setProfileBio] = useState(initialProfile.bio);
+  const [profileRegion, setProfileRegion] = useState(initialProfile.serviceRegion);
+  const [profilePhone, setProfilePhone] = useState(initialProfile.phoneWhatsapp);
+  const [profileCategories, setProfileCategories] = useState(initialProfile.categories);
 
   useEffect(() => {
     setSummary(initialSummary);
@@ -79,6 +89,49 @@ export function ProfessionalPanelView({
     } finally {
       setBusyId(null);
     }
+  }
+
+  async function handleProfileSave(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setProfileFeedback(null);
+    setBusyId('save-profile');
+    try {
+      const res = await fetch('/api/professionals/me', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          name: profileName,
+          bio: profileBio,
+          serviceRegion: profileRegion,
+          phoneWhatsapp: profilePhone,
+          categories: profileCategories,
+        }),
+      });
+      const data = (await res.json()) as { profile?: MyProfessionalProfile; error?: string };
+      if (!res.ok || !data.profile) {
+        setProfileFeedback({ kind: 'error', text: data.error ?? 'Não foi possível salvar o perfil.' });
+        return;
+      }
+      setProfileName(data.profile.name);
+      setProfileBio(data.profile.bio);
+      setProfileRegion(data.profile.serviceRegion);
+      setProfilePhone(data.profile.phoneWhatsapp);
+      setProfileCategories(data.profile.categories);
+      setProfileFeedback({ kind: 'success', text: 'Perfil atualizado com sucesso.' });
+      router.refresh();
+    } catch {
+      setProfileFeedback({ kind: 'error', text: 'Erro de conexão ao salvar o perfil.' });
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  function toggleProfileCategory(categoryId: string) {
+    setProfileCategories((current) =>
+      current.includes(categoryId)
+        ? current.filter((id) => id !== categoryId)
+        : [...current, categoryId],
+    );
   }
 
   async function handleDeleteSlot(slotId: string) {
@@ -188,6 +241,50 @@ export function ProfessionalPanelView({
               <span>Agendamentos confirmados</span>
             </article>
           </div>
+        </section>
+
+        <section className={`${shared.card} ${shared.stack}`} aria-labelledby="perfil-profissional">
+          <h2 id="perfil-profissional" style={{ margin: 0 }}>Meu perfil profissional</h2>
+          <p className={shared.muted} style={{ margin: 0 }}>
+            Atualize as informações que aparecem para clientes. Seu WhatsApp continua privado e só é compartilhado após a confirmação de um agendamento.
+          </p>
+          <form className={shared.stack} onSubmit={handleProfileSave}>
+            <div className={shared.field}>
+              <label htmlFor="profile-name">Nome completo</label>
+              <input id="profile-name" className={shared.input} value={profileName} onChange={(event) => setProfileName(event.target.value)} minLength={2} maxLength={80} required />
+            </div>
+            <div className={shared.field}>
+              <label htmlFor="profile-region">Região de atendimento</label>
+              <input id="profile-region" className={shared.input} value={profileRegion} onChange={(event) => setProfileRegion(event.target.value)} minLength={2} maxLength={100} required />
+            </div>
+            <div className={shared.field}>
+              <label htmlFor="profile-whatsapp">WhatsApp com DDD</label>
+              <input id="profile-whatsapp" className={shared.input} value={profilePhone} onChange={(event) => setProfilePhone(event.target.value)} required />
+            </div>
+            <div className={shared.field}>
+              <label htmlFor="profile-bio">Apresentação do seu trabalho</label>
+              <textarea id="profile-bio" className={shared.textarea} value={profileBio} onChange={(event) => setProfileBio(event.target.value)} minLength={10} maxLength={500} required />
+            </div>
+            <fieldset style={{ border: 'none', padding: 0, margin: 0 }}>
+              <legend style={{ fontWeight: 600, marginBottom: 8 }}>Categorias atendidas</legend>
+              <div className={shared.stack} style={{ gap: 8 }}>
+                {INITIAL_CATEGORIES.map((category) => (
+                  <label key={category.id} className={shared.row} style={{ gap: 8, cursor: 'pointer' }}>
+                    <input type="checkbox" checked={profileCategories.includes(category.id)} onChange={() => toggleProfileCategory(category.id)} />
+                    <span>{category.name}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            {profileFeedback && (
+              <p className={profileFeedback.kind === 'error' ? shared.alertError : shared.alertSuccess} role={profileFeedback.kind === 'error' ? 'alert' : 'status'} style={{ margin: 0 }}>
+                {profileFeedback.text}
+              </p>
+            )}
+            <button type="submit" className={shared.primaryBtn} disabled={busyId === 'save-profile' || profileCategories.length === 0}>
+              {busyId === 'save-profile' ? 'Salvando...' : 'Salvar perfil'}
+            </button>
+          </form>
         </section>
 
         <section className={`${shared.card} ${shared.stack}`} aria-labelledby="solicitacoes-titulo">
