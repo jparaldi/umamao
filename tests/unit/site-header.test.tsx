@@ -62,4 +62,83 @@ describe('SiteHeader', () => {
       '/painel',
     );
   });
+
+  it('loads recent notifications on demand and marks one as read', async () => {
+    const user = userEvent.setup();
+    const fetchSpy = vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            notifications: [
+              {
+                id: 'n-1',
+                title: 'Novo pedido',
+                message: 'Você recebeu uma atualização.',
+                href: '/meus-pedidos',
+                isRead: false,
+                createdAt: '2026-11-25T15:00:00.000Z',
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    render(
+      <SiteHeader
+        initialUser={{
+          id: 'customer-1',
+          name: 'Ana',
+          email: 'ana@test.com',
+          role: 'customer',
+          isDemo: false,
+        }}
+      />,
+    );
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+    await user.click(screen.getByText('Notificações'));
+    expect(await screen.findByText('Novo pedido')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Marcar como lida' }));
+    expect(fetchSpy).toHaveBeenNthCalledWith(2, '/api/notifications/n-1', { method: 'PATCH' });
+    expect(screen.getByText('Notificações')).toBeInTheDocument();
+  });
+
+  it('shows empty and error states for notification loading', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ notifications: [] }), { status: 200 }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ error: 'Serviço indisponível.' }), { status: 503 }),
+      );
+    const { rerender } = render(
+      <SiteHeader
+        initialUser={{
+          id: 'customer-1',
+          name: 'Ana',
+          email: 'ana@test.com',
+          role: 'customer',
+          isDemo: false,
+        }}
+      />,
+    );
+    await user.click(screen.getByText('Notificações'));
+    expect(await screen.findByText('Você não tem notificações.')).toBeInTheDocument();
+
+    rerender(
+      <SiteHeader
+        initialUser={{
+          id: 'customer-2',
+          name: 'Bia',
+          email: 'bia@test.com',
+          role: 'customer',
+          isDemo: false,
+        }}
+      />,
+    );
+    await user.click(screen.getByText('Notificações'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Serviço indisponível.');
+  });
 });

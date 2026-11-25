@@ -57,12 +57,51 @@ CREATE TABLE IF NOT EXISTS bookings (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+ALTER TABLE bookings DROP CONSTRAINT IF EXISTS bookings_status_check;
+ALTER TABLE bookings ADD CONSTRAINT bookings_status_check
+  CHECK (status IN ('pending', 'confirmed', 'refused', 'expired', 'cancelled', 'completion_pending', 'completed'));
+
 CREATE INDEX IF NOT EXISTS bookings_customer_created_idx ON bookings (customer_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS bookings_professional_created_idx ON bookings (professional_id, created_at DESC);
 
-CREATE UNIQUE INDEX IF NOT EXISTS bookings_one_confirmed_slot_idx
+DROP INDEX IF EXISTS bookings_one_confirmed_slot_idx;
+CREATE UNIQUE INDEX bookings_one_confirmed_slot_idx
   ON bookings (availability_slot_id)
-  WHERE status = 'confirmed';
+  WHERE status IN ('confirmed', 'completion_pending', 'completed');
+
+CREATE TABLE IF NOT EXISTS booking_change_requests (
+  id UUID PRIMARY KEY,
+  booking_id UUID NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
+  request_type TEXT NOT NULL CHECK (request_type IN ('cancel', 'reschedule')),
+  proposed_slot_id UUID,
+  status TEXT NOT NULL CHECK (status IN ('pending', 'accepted', 'refused')),
+  decision_reason TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  decided_at TIMESTAMPTZ,
+  CHECK (
+    (request_type = 'cancel' AND proposed_slot_id IS NULL) OR
+    (request_type = 'reschedule' AND proposed_slot_id IS NOT NULL)
+  )
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS booking_change_requests_one_pending_idx
+  ON booking_change_requests (booking_id)
+  WHERE status = 'pending';
+CREATE INDEX IF NOT EXISTS booking_change_requests_created_idx
+  ON booking_change_requests (booking_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS booking_reviews (
+  id UUID PRIMARY KEY,
+  booking_id UUID NOT NULL UNIQUE REFERENCES bookings(id) ON DELETE CASCADE,
+  customer_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  professional_id UUID NOT NULL REFERENCES professional_profiles(user_id) ON DELETE CASCADE,
+  rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  text TEXT NOT NULL DEFAULT '' CHECK (char_length(text) <= 1000),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS booking_reviews_professional_created_idx
+  ON booking_reviews (professional_id, created_at DESC);
 
 CREATE TABLE IF NOT EXISTS favorite_professionals (
   customer_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -89,6 +128,22 @@ CREATE INDEX IF NOT EXISTS custom_service_requests_customer_created_idx
   ON custom_service_requests (customer_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS custom_service_requests_professional_created_idx
   ON custom_service_requests (professional_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS in_app_notifications (
+  id UUID PRIMARY KEY,
+  recipient_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title TEXT NOT NULL CHECK (char_length(title) BETWEEN 1 AND 100),
+  message TEXT NOT NULL CHECK (char_length(message) BETWEEN 1 AND 240),
+  href TEXT NOT NULL CHECK (href LIKE '/%' AND href NOT LIKE '//%'),
+  is_read BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS in_app_notifications_recipient_created_idx
+  ON in_app_notifications (recipient_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS in_app_notifications_unread_idx
+  ON in_app_notifications (recipient_id, created_at DESC)
+  WHERE is_read = FALSE;
 `;
 
 export async function applySchema(db: DbClient): Promise<void> {

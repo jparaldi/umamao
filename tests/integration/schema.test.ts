@@ -66,6 +66,13 @@ describe('server/db/schema (real PostgreSQL)', () => {
         [randomUUID(), customerB, proId, slotId],
       ),
     ).rejects.toThrow(/unique|duplicate/i);
+    await expect(
+      db.query(
+        `INSERT INTO bookings (id, customer_id, professional_id, availability_slot_id, category_id, status)
+         VALUES ($1, $2, $3, $4, 'cleaning', 'completion_pending')`,
+        [randomUUID(), customerB, proId, slotId],
+      ),
+    ).rejects.toThrow(/unique|duplicate/i);
   });
 
   it('rejects invalid slot windows where ends_at <= starts_at', async () => {
