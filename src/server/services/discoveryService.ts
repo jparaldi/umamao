@@ -1,4 +1,5 @@
 import { parseDiscoveryQuery } from '../../domain/discovery';
+import { getDemoPortfolio, type DemoPortfolioWork } from '../../domain/demo-portfolio';
 import type { DbClient } from '../db/client';
 import { AppError } from './errors';
 
@@ -23,6 +24,7 @@ export interface PublicProfessionalSummary {
 
 export interface PublicProfessionalDetail extends PublicProfessionalSummary {
   availableSlots: PublicSlot[];
+  portfolio: readonly DemoPortfolioWork[];
 }
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -188,5 +190,6 @@ export async function getPublicProfessionalById(
     nextSlotStartsAt: availableSlots[0]?.startsAt ?? null,
     isDemo: Boolean(row.is_demo),
     availableSlots,
+    portfolio: getDemoPortfolio(row.id, Boolean(row.is_demo)),
   };
 }

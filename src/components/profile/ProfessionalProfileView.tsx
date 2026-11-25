@@ -104,6 +104,32 @@ export function ProfessionalProfileView({
           </p>
         </section>
 
+        {professional.isDemo && professional.portfolio.length > 0 && (
+          <section className={`${shared.card} ${shared.stack}`} aria-labelledby="trabalhos-demo">
+            <div className={shared.stack} style={{ gap: 6 }}>
+              <h2 id="trabalhos-demo" style={{ margin: 0 }}>
+                Trabalhos de demonstração
+              </h2>
+              <p className={shared.muted} style={{ margin: 0 }}>
+                Exemplos ilustrativos, não são fotos de trabalhos reais.
+              </p>
+            </div>
+            <div className={shared.grid}>
+              {professional.portfolio.map((work) => (
+                <article key={work.title} className={`${shared.card} ${shared.stack}`}>
+                  <span className={shared.badge}>
+                    {findCategoryById(work.categoryId)?.name ?? work.categoryId}
+                  </span>
+                  <h3 style={{ margin: 0 }}>{work.title}</h3>
+                  <p className={shared.muted} style={{ margin: 0 }}>
+                    {work.description}
+                  </p>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+
         <section className={`${shared.card} ${shared.stack}`} aria-labelledby="horarios-titulo">
           <h2 id="horarios-titulo" style={{ margin: 0 }}>
             Horários disponíveis

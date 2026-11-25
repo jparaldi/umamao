@@ -42,8 +42,30 @@ describe('server/services/discoveryService', () => {
     const detail = await getPublicProfessionalById(db, DEMO_PROFESSIONALS[0]!.id, now);
     expect(detail).not.toBeNull();
     expect(detail?.availableSlots.length).toBe(2);
+    expect(detail?.portfolio).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          title: 'Cozinha e sala organizadas',
+          categoryId: 'cleaning',
+        }),
+      ]),
+    );
     expect('phoneWhatsapp' in (detail as object)).toBe(false);
     expect('email' in (detail as object)).toBe(false);
+
+    const realProfessionalId = '00000000-0000-4000-8000-000000000201';
+    await db.query(
+      `INSERT INTO users (id, name, email, password_hash, role)
+       VALUES ($1, 'Profissional real', 'real@test.com', 'hash', 'professional')`,
+      [realProfessionalId],
+    );
+    await db.query(
+      `INSERT INTO professional_profiles (user_id, bio, service_region, phone_whatsapp, categories)
+       VALUES ($1, 'Bio de teste', 'Centro, São Paulo', '5511999999999', $2)`,
+      [realProfessionalId, ['cleaning']],
+    );
+    const realDetail = await getPublicProfessionalById(db, realProfessionalId, now);
+    expect(realDetail?.portfolio).toEqual([]);
 
     expect(await getPublicProfessionalById(db, 'not-a-uuid', now)).toBeNull();
   });

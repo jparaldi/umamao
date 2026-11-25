@@ -24,6 +24,13 @@ const sampleProfessional = {
   availableSlotsCount: 1,
   nextSlotStartsAt: '2026-11-26T15:00:00.000Z',
   isDemo: true,
+  portfolio: [
+    {
+      title: 'Cozinha e sala organizadas',
+      categoryId: 'cleaning',
+      description: 'Exemplo ilustrativo de organização e limpeza residencial.',
+    },
+  ],
   availableSlots: [
     {
       id: 'slot-1',
@@ -39,6 +46,9 @@ describe('ProfessionalProfileView', () => {
       <ProfessionalProfileView initialUser={null} professional={sampleProfessional} />,
     );
     expect(screen.getByText('Demonstração')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Trabalhos de demonstração' })).toBeInTheDocument();
+    expect(screen.getByText('Cozinha e sala organizadas')).toBeInTheDocument();
+    expect(screen.getByText(/exemplos ilustrativos, não são fotos de trabalhos reais/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Entrar para solicitar horário' })).toHaveAttribute(
       'href',
       `/entrar?next=${encodeURIComponent(`/profissionais/${sampleProfessional.id}`)}`,
