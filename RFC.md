@@ -35,7 +35,7 @@ As categorias serão apresentadas com **ícones do Google em SVG** (por exemplo,
 | 3 | Categorias com ícones | Exibir catálogo de serviços com ícones Google em SVG. |
 | 5 | Solicitação personalizada | Cliente descreve um serviço que não encontrou no catálogo; a plataforma registra a necessidade para possível atendimento. |
 | 6 | Perfil público | Foto, apresentação, especialidades, região de atendimento, avaliações e disponibilidade do profissional. |
-| 7 | Portfólio | Fotos e descrições de trabalhos anteriores no perfil do profissional. |
+| 7 | Portfólio | Fotos e descrições de trabalhos anteriores no perfil do profissional; a versão atual mostra apenas exemplos textuais ilustrativos para perfis demonstrativos, sem upload de fotos reais. |
 | 8 | Selo de verificação | Selo para profissionais efetivamente verificados, com critérios claros. |
 | 9 | Avaliações detalhadas | Estrelas, comentário e critérios como pontualidade, qualidade e comunicação. |
 | 10 | Favoritos | Cliente salva profissionais para consultar ou contratar novamente. |

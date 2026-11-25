@@ -4,6 +4,7 @@ export default defineConfig({
   test: {
     setupFiles: ['tests/setup.ts'],
     include: ['tests/unit/**/*.test.{ts,tsx}', 'tests/integration/**/*.test.ts'],
+    maxWorkers: 1,
     coverage: {
       provider: 'v8',
       reporter: ['text', 'lcov', 'html'],
