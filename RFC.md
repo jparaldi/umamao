@@ -66,7 +66,7 @@ A seleção acima é o **banco de ideias**, não a obrigação de implementar tu
 ### Segunda camada — se houver tempo
 
 - [ ] Portfólio com fotos (**7**).
-- [ ] Favoritos (**10**).
+- [x] Favoritos (**10**) — clientes podem salvar profissionais e consultar sua lista privada.
 - [ ] Histórico de solicitações e serviços (**14**).
 - [ ] Cancelamento e solicitação de reagendamento (**15**).
 - [ ] Avaliação em estrelas e comentário **após conclusão confirmada** (**9**).

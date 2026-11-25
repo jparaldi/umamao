@@ -6,12 +6,14 @@ import { useState, type FormEvent } from 'react';
 import { formatBookingDateTimeBr } from '../../domain/booking';
 import { findCategoryById, INITIAL_CATEGORIES } from '../../domain/categories';
 import type { PublicProfessionalSummary } from '../../server/services/discoveryService';
+import { FavoriteButton } from '../favorites/FavoriteButton';
 import { SiteHeader, type HeaderUser } from '../layout/SiteHeader';
 import shared from '../shared/page.module.css';
 
 interface DiscoveryViewProps {
   initialUser: HeaderUser | null;
   initialProfessionals: PublicProfessionalSummary[];
+  initialFavoriteIds?: string[];
   initialFilters: {
     category: string;
     location: string;
@@ -24,6 +26,7 @@ interface DiscoveryViewProps {
 export function DiscoveryView({
   initialUser,
   initialProfessionals,
+  initialFavoriteIds = [],
   initialFilters,
   initialError,
 }: DiscoveryViewProps) {
@@ -190,6 +193,12 @@ export function DiscoveryView({
                 <Link href={`/profissionais/${pro.id}`} className={shared.primaryBtn}>
                   Ver perfil e horários
                 </Link>
+                {initialUser?.role === 'customer' && (
+                  <FavoriteButton
+                    professionalId={pro.id}
+                    initialSaved={initialFavoriteIds.includes(pro.id)}
+                  />
+                )}
               </article>
             ))}
           </section>

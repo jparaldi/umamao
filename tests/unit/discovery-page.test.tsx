@@ -56,6 +56,41 @@ describe('DiscoveryView', () => {
     expect(screen.getAllByRole('link', { name: 'Ver perfil e horários' })).toHaveLength(2);
   });
 
+  it('marks saved professionals as favorites for a signed-in customer', () => {
+    render(
+      <DiscoveryView
+        initialUser={{
+          id: 'customer-1',
+          name: 'Ana',
+          email: 'ana@test.com',
+          role: 'customer',
+          isDemo: false,
+        }}
+        initialFavoriteIds={['1']}
+        initialFilters={{ category: '', location: '', availability: '', minRating: '' }}
+        initialProfessionals={[
+          {
+            id: '1',
+            name: 'Carla Nogueira',
+            bio: 'Limpeza detalhada.',
+            serviceRegion: 'Pinheiros, São Paulo',
+            categories: ['cleaning'],
+            ratingAverage: 4.9,
+            ratingCount: 18,
+            availableSlotsCount: 2,
+            nextSlotStartsAt: '2026-11-26T15:00:00.000Z',
+            isDemo: true,
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: 'Remover dos favoritos' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
   it('submits filter changes into query string', async () => {
     const user = userEvent.setup();
     render(

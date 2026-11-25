@@ -68,6 +68,11 @@ export function SiteHeader({ initialUser }: { initialUser?: HeaderUser | null })
               Meus pedidos
             </Link>
           )}
+          {user?.role === 'customer' && (
+            <Link href="/favoritos" className={styles.navLink}>
+              Favoritos
+            </Link>
+          )}
           {user?.role === 'professional' && (
             <Link href="/painel" className={styles.navLink}>
               Painel profissional

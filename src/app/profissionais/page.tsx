@@ -6,6 +6,7 @@ import {
   searchProfessionals,
   type PublicProfessionalSummary,
 } from '../../server/services/discoveryService';
+import { listFavoriteIds } from '../../server/services/favoritesService';
 import { AppError } from '../../server/services/errors';
 
 export const dynamic = 'force-dynamic';
@@ -24,6 +25,8 @@ export default async function ProfissionaisPage({
   const db = await getDb();
   const cookieStore = await cookies();
   const user = await getSessionUser(db, cookieStore.get(SESSION_COOKIE_NAME)?.value);
+  const favoriteIds =
+    user?.role === 'customer' ? await listFavoriteIds(db, user) : [];
 
   let professionals: PublicProfessionalSummary[] = [];
   let error: string | null = null;
@@ -43,6 +46,7 @@ export default async function ProfissionaisPage({
     <DiscoveryView
       initialUser={user}
       initialProfessionals={professionals}
+      initialFavoriteIds={favoriteIds}
       initialFilters={{
         category: params.category ?? '',
         location: params.location ?? '',
