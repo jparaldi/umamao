@@ -1,6 +1,6 @@
 # Feature Specification: Marketplace Workflow Expansion
 
-Status: implementation in progress. This additive increment extends the MVP without changing discovery, account roles, or the existing booking request and confirmation rules.
+Status: implementation complete. This additive increment extends the MVP without changing discovery, account roles, or the existing booking request and confirmation rules.
 
 ## Scope
 
@@ -33,6 +33,8 @@ Status: implementation in progress. This additive increment extends the MVP with
 - Only the assigned professional can accept or refuse a pending change request. A booking can have at most one pending change request at a time.
 - Acceptance is transactional. Cancellation changes the booking to `cancelled`; rescheduling changes its slot only if it remains available and does not overlap another confirmed booking. A rejected or conflicting decision leaves the original confirmed booking unchanged.
 - A new cancellation/reschedule request cannot be made while completion is pending or after a terminal booking state.
+- The customer must request the change before the original appointment starts; the professional can propose completion only after its scheduled end.
+- A professional cannot accept a pending cancellation or reschedule after the original appointment has started; the request may still be refused.
 
 ### Completion and reviews
 
