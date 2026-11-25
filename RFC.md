@@ -53,15 +53,15 @@ A seleção acima é o **banco de ideias**, não a obrigação de implementar tu
 
 ### Essencial — implementar primeiro
 
-- [ ] Autenticação básica e perfis de **cliente** e **profissional**.
-- [ ] Página inicial com categorias e ícones SVG do Google (**3**).
-- [ ] Listagem e busca por categoria e localização informada (**1**).
-- [ ] Filtros de avaliação e disponibilidade, sem preço (**2**).
-- [ ] Perfil público do profissional (**6**).
-- [ ] Disponibilidade por dia e horário (**11**).
-- [ ] Cliente solicita agendamento; profissional confirma ou recusa (**12**).
-- [ ] Botão que abre o WhatsApp com mensagem pré-preenchida (**13**).
-- [ ] Painel básico do profissional para disponibilidade e solicitações (**19**).
+- [x] Autenticação básica e perfis de **cliente** e **profissional**.
+- [x] Página inicial com categorias e ícones SVG do Google (**3**).
+- [x] Listagem e busca por categoria e localização informada (**1**).
+- [x] Filtros de avaliação e disponibilidade, sem preço (**2**).
+- [x] Perfil público do profissional (**6**).
+- [x] Disponibilidade por dia e horário (**11**).
+- [x] Cliente solicita agendamento; profissional confirma ou recusa (**12**).
+- [x] Botão que abre o WhatsApp com mensagem pré-preenchida (**13**).
+- [x] Painel básico do profissional para disponibilidade e solicitações (**19**).
 
 ### Segunda camada — se houver tempo
 

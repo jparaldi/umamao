@@ -21,7 +21,11 @@ Funcionalidades previstas para o sistema:
 
 ## Estado atual e execução
 
-A página inicial responsiva está implementada em Next.js a partir dos frames desktop e celular do Figma. Os atalhos selecionam categorias e o formulário valida o local. Busca real, contas e agendamentos ainda não estão conectados; os botões explicam essa limitação sem criar dados fictícios.
+O **MVP essencial** do Umamao está implementado ponta a ponta em Next.js App Router + PostgreSQL:
+- **Contas e papéis (`/entrar`):** cadastro e login de **clientes** e **profissionais** com hash `scrypt` e sessões em cookies `HttpOnly`.
+- **Busca e filtros (`/profissionais`):** busca por categoria, bairro/cidade informado manualmente, disponibilidade e avaliação (sem filtro de preço), com profissionais de demonstração claramente rotulados.
+- **Perfil público (`/profissionais/[id]`):** apresentação, especialidades, região e horários livres sem exposição pública de telefone ou e-mail.
+- **Agendamento e WhatsApp (`/meus-pedidos` e `/painel`):** cliente envia solicitações (`pending`), profissional gerencia disponibilidade e aceita ou recusa no painel com prevenção atômica de conflitos no PostgreSQL, e o link de WhatsApp (`wa.me`) com serviço e data é liberado apenas após a confirmação.
 
 ```bash
 npm ci
@@ -29,8 +33,8 @@ npm run dev
 ```
 
 Abra http://localhost:3000. Para produção local: `npm run build` e `npm start`.
-O banco escolhido é PostgreSQL; nenhum serviço de banco ou autenticação foi provisionado.
-Veja [o plano e os testes deste incremento](specs/002-initial-frontend/plan.md) e [as verificações realizadas](specs/002-initial-frontend/verification.md).
+- **Banco de dados:** sem `DATABASE_URL`, o projeto utiliza PostgreSQL embarcado (`@electric-sql/pglite`) salvo em `.data/umamao-pg` e semeado com profissionais de demonstração rotulados (para habilitar login nas contas demonstrativas localmente, defina `UMAMAO_DEMO_PASSWORD` no `.env`). Para usar um servidor PostgreSQL externo, configure `POSTGRES_PASSWORD` e `DATABASE_URL` conforme `.env.example` e suba `docker compose up -d`.
+- Veja [a especificação e plano do MVP](specs/003-mvp-marketplace-booking/plan.md) e [as verificações realizadas](specs/003-mvp-marketplace-booking/verification.md).
 
 ## Tecnologias
 

@@ -6,7 +6,7 @@
 .cards picture { display: flex; align-items: center; flex-shrink: 0; }
 .cards img { display: block; }
 .navigation { display: flex; align-items: center; gap: 35px; padding-right: 59px; }
-.navigation button { background: none; border: 0; padding: 12px 0; font-size: 15px; min-height: 44px; }
+.navigation a, .navigation button { display: inline-flex; align-items: center; text-decoration: none; background: none; border: 0; padding: 12px 0; font-size: 15px; min-height: 44px; }
 .professional { font-weight: 500; min-width: 160px; text-align: left; }
 .signIn { font-weight: 700; min-width: 90px; text-align: left; }
 .hero { display: grid; grid-template-columns: minmax(0, 650fr) minmax(0, 555fr); gap: 79px; padding: 56px 4px 55px 0; border-bottom: 1px solid var(--line); }
