@@ -145,6 +145,25 @@ export function ProfessionalProfileView({
           )}
         </section>
 
+        {professional.reviews.length > 0 && (
+          <section className={`${shared.card} ${shared.stack}`} aria-labelledby="avaliacoes-titulo">
+            <h2 id="avaliacoes-titulo" style={{ margin: 0 }}>Avaliações de atendimentos concluídos</h2>
+            {professional.reviews.map((review, index) => (
+              <article key={`${review.createdAt}-${index}`} className={shared.stack}>
+                <div className={shared.row} style={{ justifyContent: 'space-between' }}>
+                  <strong>{review.rating} de 5 estrelas</strong>
+                  <time className={shared.muted} dateTime={review.createdAt}>
+                    {new Date(review.createdAt).toLocaleDateString('pt-BR', {
+                      timeZone: 'America/Sao_Paulo',
+                    })}
+                  </time>
+                </div>
+                {review.text && <p style={{ margin: 0 }}>{review.text}</p>}
+              </article>
+            ))}
+          </section>
+        )}
+
         {professional.isDemo && professional.portfolio.length > 0 && (
           <section className={`${shared.card} ${shared.stack}`} aria-labelledby="trabalhos-demo">
             <div className={shared.stack} style={{ gap: 6 }}>

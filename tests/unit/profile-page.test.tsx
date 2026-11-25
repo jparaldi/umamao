@@ -31,6 +31,7 @@ const sampleProfessional = {
       description: 'Exemplo ilustrativo de organização e limpeza residencial.',
     },
   ],
+  reviews: [],
   availableSlots: [
     {
       id: 'slot-1',
@@ -144,5 +145,26 @@ describe('ProfessionalProfileView', () => {
         body: expect.stringContaining(sampleProfessional.id),
       }),
     );
+  });
+
+  it('shows public reviews without exposing reviewer identity', () => {
+    render(
+      <ProfessionalProfileView
+        initialUser={null}
+        professional={{
+          ...sampleProfessional,
+          reviews: [
+            {
+              rating: 5,
+              text: 'Atendimento cuidadoso.',
+              createdAt: '2026-11-25T15:00:00.000Z',
+            },
+          ],
+        }}
+      />,
+    );
+    expect(screen.getByRole('heading', { name: 'Avaliações de atendimentos concluídos' })).toBeInTheDocument();
+    expect(screen.getByText('Atendimento cuidadoso.')).toBeInTheDocument();
+    expect(screen.queryByText('Cliente reservado')).not.toBeInTheDocument();
   });
 });

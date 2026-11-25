@@ -36,7 +36,9 @@ export async function listMyAvailability(
        s.starts_at,
        s.ends_at,
        EXISTS(
-         SELECT 1 FROM bookings b WHERE b.availability_slot_id = s.id AND b.status = 'confirmed'
+         SELECT 1 FROM bookings b
+          WHERE b.availability_slot_id = s.id
+            AND b.status IN ('confirmed', 'completion_pending', 'completed')
        ) AS has_confirmed,
        (
          SELECT COUNT(*)::int FROM bookings b WHERE b.availability_slot_id = s.id AND b.status = 'pending'

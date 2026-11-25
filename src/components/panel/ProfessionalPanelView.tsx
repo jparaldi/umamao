@@ -17,6 +17,9 @@ const STATUS_META: Record<BookingStatus, { label: string; badgeClass: string }> 
   confirmed: { label: 'Confirmado', badgeClass: shared.badgeConfirmed },
   refused: { label: 'Recusado', badgeClass: shared.badgeRefused },
   expired: { label: 'Expirado', badgeClass: shared.badgeExpired },
+  cancelled: { label: 'Cancelado', badgeClass: shared.badgeRefused },
+  completion_pending: { label: 'Aguardando conclusão', badgeClass: shared.badgePending },
+  completed: { label: 'Concluído', badgeClass: shared.badgeConfirmed },
 };
 
 interface ProfessionalPanelViewProps {
@@ -168,6 +171,77 @@ export function ProfessionalPanelView({
       router.refresh();
     } catch {
       setCustomFeedback({ kind: 'error', text: 'Erro de conexão ao registrar a decisão.' });
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleChangeDecision(
+    requestId: string,
+    decision: 'accept' | 'refuse',
+    bookingId: string,
+  ) {
+    setBookingFeedback(null);
+    setBusyId(requestId);
+    try {
+      const res = await fetch(`/api/booking-change-requests/${requestId}/decision`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ decision }),
+      });
+      const data = (await res.json()) as {
+        changeRequest?: { id: string; status: 'accepted' | 'refused' };
+        error?: string;
+      };
+      if (!res.ok || !data.changeRequest) {
+        setBookingFeedback({ kind: 'error', text: data.error ?? 'Não foi possível registrar a decisão.' });
+        return;
+      }
+      setBookings((current) =>
+        current.map((booking) =>
+          booking.id === bookingId
+            ? {
+                ...booking,
+                status:
+                  decision === 'accept' && bookings.find((item) => item.id === bookingId)?.pendingChangeRequest?.type === 'cancel'
+                    ? 'cancelled'
+                    : booking.status,
+                pendingChangeRequest: null,
+              }
+            : booking,
+        ),
+      );
+      setBookingFeedback({
+        kind: 'success',
+        text: decision === 'accept' ? 'Solicitação de alteração aceita.' : 'Solicitação de alteração recusada.',
+      });
+      router.refresh();
+    } catch {
+      setBookingFeedback({ kind: 'error', text: 'Erro de conexão ao registrar a decisão.' });
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleProposeCompletion(bookingId: string) {
+    setBookingFeedback(null);
+    setBusyId(bookingId);
+    try {
+      const res = await fetch(`/api/bookings/${bookingId}/completion`, { method: 'POST' });
+      const data = (await res.json()) as { booking?: { status: 'completion_pending' }; error?: string };
+      if (!res.ok || !data.booking) {
+        setBookingFeedback({ kind: 'error', text: data.error ?? 'Não foi possível propor a conclusão.' });
+        return;
+      }
+      setBookings((current) =>
+        current.map((booking) =>
+          booking.id === bookingId ? { ...booking, status: 'completion_pending' } : booking,
+        ),
+      );
+      setBookingFeedback({ kind: 'success', text: 'Conclusão enviada ao cliente para confirmação.' });
+      router.refresh();
+    } catch {
+      setBookingFeedback({ kind: 'error', text: 'Erro de conexão ao propor a conclusão.' });
     } finally {
       setBusyId(null);
     }
@@ -402,6 +476,56 @@ export function ProfessionalPanelView({
                         </button>
                       </div>
                     )}
+
+                    {booking.pendingChangeRequest && (
+                      <div className={shared.stack}>
+                        <p className={shared.muted} style={{ margin: 0 }}>
+                          Cliente solicitou {booking.pendingChangeRequest.type === 'cancel' ? 'cancelamento' : 'reagendamento'}.
+                        </p>
+                        <div className={shared.row}>
+                          <button
+                            type="button"
+                            className={shared.primaryBtn}
+                            disabled={busyId === booking.pendingChangeRequest.id}
+                            onClick={() =>
+                              handleChangeDecision(
+                                booking.pendingChangeRequest!.id,
+                                'accept',
+                                booking.id,
+                              )
+                            }
+                          >
+                            Aceitar {booking.pendingChangeRequest.type === 'cancel' ? 'cancelamento' : 'reagendamento'}
+                          </button>
+                          <button
+                            type="button"
+                            className={shared.dangerBtn}
+                            disabled={busyId === booking.pendingChangeRequest.id}
+                            onClick={() =>
+                              handleChangeDecision(
+                                booking.pendingChangeRequest!.id,
+                                'refuse',
+                                booking.id,
+                              )
+                            }
+                          >
+                            Recusar alteração
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {booking.status === 'confirmed' &&
+                      new Date(booking.endsAt).getTime() <= Date.now() && (
+                        <button
+                          type="button"
+                          className={shared.primaryBtn}
+                          disabled={busyId === booking.id}
+                          onClick={() => handleProposeCompletion(booking.id)}
+                        >
+                          Propor conclusão do atendimento
+                        </button>
+                      )}
                   </article>
                 );
               })}

@@ -73,6 +73,36 @@ describe('server/services/discoveryService', () => {
     expect('phoneWhatsapp' in (detail as object)).toBe(false);
     expect('email' in (detail as object)).toBe(false);
 
+    const reviewCustomerId = '00000000-0000-4000-8000-000000000202';
+    const reviewSlotId = '00000000-0000-4000-8000-000000000203';
+    const reviewBookingId = '00000000-0000-4000-8000-000000000204';
+    await db.query(
+      `INSERT INTO users (id, name, email, password_hash, role)
+       VALUES ($1, 'Cliente reservado', 'review@test.com', 'hash', 'customer')`,
+      [reviewCustomerId],
+    );
+    await db.query(
+      `INSERT INTO availability_slots (id, professional_id, starts_at, ends_at)
+       VALUES ($1, $2, '2026-11-24T12:00:00Z', '2026-11-24T14:00:00Z')`,
+      [reviewSlotId, DEMO_PROFESSIONALS[0]!.id],
+    );
+    await db.query(
+      `INSERT INTO bookings
+         (id, customer_id, professional_id, availability_slot_id, category_id, status)
+       VALUES ($1, $2, $3, $4, 'cleaning', 'completed')`,
+      [reviewBookingId, reviewCustomerId, DEMO_PROFESSIONALS[0]!.id, reviewSlotId],
+    );
+    await db.query(
+      `INSERT INTO booking_reviews (id, booking_id, customer_id, professional_id, rating, text)
+       VALUES ('00000000-0000-4000-8000-000000000205', $1, $2, $3, 5, 'Atendimento cuidadoso.')`,
+      [reviewBookingId, reviewCustomerId, DEMO_PROFESSIONALS[0]!.id],
+    );
+    const reviewedDetail = await getPublicProfessionalById(db, DEMO_PROFESSIONALS[0]!.id, now);
+    expect(reviewedDetail?.reviews).toEqual([
+      expect.objectContaining({ rating: 5, text: 'Atendimento cuidadoso.' }),
+    ]);
+    expect('customerEmail' in (reviewedDetail?.reviews[0] ?? {})).toBe(false);
+
     const realProfessionalId = '00000000-0000-4000-8000-000000000201';
     await db.query(
       `INSERT INTO users (id, name, email, password_hash, role)

@@ -7,6 +7,7 @@ import {
   decideCustomServiceRequest,
   listMyCustomServiceRequests,
 } from '../../src/server/services/customServiceRequestService';
+import { listMyNotifications } from '../../src/server/services/notificationService';
 
 describe('server/services/customServiceRequestService', () => {
   let db: DbClient | undefined;
@@ -77,6 +78,9 @@ describe('server/services/customServiceRequestService', () => {
       },
     );
     expect(request.status).toBe('pending');
+    expect(await listMyNotifications(db, professional.user)).toMatchObject([
+      { title: 'Novo pedido personalizado', href: '/painel', isRead: false },
+    ]);
     await expect(
       decideCustomServiceRequest(db, otherProfessional.user, request.id, 'accept'),
     ).rejects.toMatchObject({ status: 403 });
@@ -93,6 +97,9 @@ describe('server/services/customServiceRequestService', () => {
     await expect(
       decideCustomServiceRequest(db, professional.user, request.id, 'accept'),
     ).resolves.toMatchObject({ status: 'accepted' });
+    expect(await listMyNotifications(db, customer.user)).toMatchObject([
+      { title: 'Resposta ao pedido personalizado', href: '/meus-pedidos', isRead: false },
+    ]);
     await expect(
       decideCustomServiceRequest(db, professional.user, request.id, 'refuse'),
     ).rejects.toMatchObject({ status: 409 });

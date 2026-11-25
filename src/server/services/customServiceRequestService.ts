@@ -3,6 +3,7 @@ import { validateCustomServiceRequest } from '../../domain/custom-service-reques
 import type { AuthenticatedUser } from '../auth/session';
 import type { DbClient, QueryResultRow } from '../db/client';
 import { AppError } from './errors';
+import { createInAppNotification } from './notificationService';
 
 export type CustomServiceRequestStatus = 'pending' | 'accepted' | 'refused';
 
@@ -37,21 +38,28 @@ export async function createCustomServiceRequest(
   if (!UUID_PATTERN.test(professionalId)) {
     throw new AppError(404, 'Profissional não encontrado.');
   }
-  const professional = await db.query<{ user_id: string }>(
-    `SELECT user_id FROM professional_profiles WHERE user_id = $1`,
-    [professionalId],
-  );
-  if (!professional.rows[0]) {
-    throw new AppError(404, 'Profissional não encontrado.');
-  }
-
   const id = randomUUID();
-  await db.query(
-    `INSERT INTO custom_service_requests
-       (id, customer_id, professional_id, title, details, status, created_at)
-     VALUES ($1, $2, $3, $4, $5, 'pending', $6)`,
-    [id, user.id, professionalId, validated.value.title, validated.value.details, now.toISOString()],
-  );
+  await db.transaction(async (tx) => {
+    const professional = await tx.query<{ user_id: string }>(
+      `SELECT user_id FROM professional_profiles WHERE user_id = $1`,
+      [professionalId],
+    );
+    if (!professional.rows[0]) {
+      throw new AppError(404, 'Profissional não encontrado.');
+    }
+    await tx.query(
+      `INSERT INTO custom_service_requests
+         (id, customer_id, professional_id, title, details, status, created_at)
+       VALUES ($1, $2, $3, $4, $5, 'pending', $6)`,
+      [id, user.id, professionalId, validated.value.title, validated.value.details, now.toISOString()],
+    );
+    await createInAppNotification(tx, {
+      recipientId: professionalId,
+      title: 'Novo pedido personalizado',
+      message: `Cliente enviou: ${validated.value.title}`,
+      href: '/painel',
+    }, now);
+  });
   return { id, status: 'pending' };
 }
 
@@ -69,8 +77,13 @@ export async function decideCustomServiceRequest(
     throw new AppError(404, 'Pedido personalizado não encontrado.');
   }
   return db.transaction(async (tx) => {
-    const result = await tx.query<{ id: string; professional_id: string; status: CustomServiceRequestStatus }>(
-      `SELECT id, professional_id, status
+    const result = await tx.query<{
+      id: string;
+      professional_id: string;
+      customer_id: string;
+      status: CustomServiceRequestStatus;
+    }>(
+      `SELECT id, professional_id, customer_id, status
          FROM custom_service_requests
         WHERE id = $1
         FOR UPDATE`,
@@ -92,6 +105,15 @@ export async function decideCustomServiceRequest(
       `UPDATE custom_service_requests SET status = $2, decided_at = $3 WHERE id = $1`,
       [request.id, status, now.toISOString()],
     );
+    await createInAppNotification(tx, {
+      recipientId: request.customer_id,
+      title: 'Resposta ao pedido personalizado',
+      message:
+        status === 'accepted'
+          ? 'O profissional aceitou seu pedido personalizado.'
+          : 'O profissional recusou seu pedido personalizado.',
+      href: '/meus-pedidos',
+    }, now);
     return { id: request.id, status };
   });
 }
