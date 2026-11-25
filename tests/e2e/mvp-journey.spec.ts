@@ -37,12 +37,18 @@ test('end-to-end MVP journey: discovery -> pending request -> professional accep
   await page.getByLabel('Término (Brasília)').fill('11:00');
   await page.getByRole('button', { name: 'Publicar horário' }).click();
   await expect(page.getByText('Horário publicado com sucesso.')).toBeVisible();
+  await expect(
+    page.locator('article').filter({ hasText: 'Horários livres' }).getByText('1', { exact: true }),
+  ).toBeVisible();
 
   await page.getByLabel('Data').fill('2027-03-11');
   await page.getByLabel('Início (Brasília)').fill('14:00');
   await page.getByLabel('Término (Brasília)').fill('16:00');
   await page.getByRole('button', { name: 'Publicar horário' }).click();
   await expect(page.getByText('11/03/2027 14:00')).toBeVisible();
+  await expect(
+    page.locator('article').filter({ hasText: 'Horários livres' }).getByText('2', { exact: true }),
+  ).toBeVisible();
 
   // Log out professional
   await page.getByRole('button', { name: 'Sair' }).click();
@@ -99,7 +105,7 @@ test('end-to-end MVP journey: discovery -> pending request -> professional accep
   // Check Meus pedidos: both are pending, NO WhatsApp link yet
   await page.getByRole('link', { name: 'Acompanhar em Meus pedidos' }).click();
   await expect(page).toHaveURL(/\/meus-pedidos/);
-  await expect(page.getByText('Pendente')).toHaveCount(2);
+  await expect(page.getByText('Pendente', { exact: true })).toHaveCount(2);
   await expect(page.getByRole('link', { name: 'Abrir WhatsApp para combinar detalhes' })).toHaveCount(0);
   expect(
     (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze())
@@ -119,6 +125,12 @@ test('end-to-end MVP journey: discovery -> pending request -> professional accep
 
   await expect(page).toHaveURL(/\/painel/);
   await expect(page.getByText(customerName)).toHaveCount(2);
+  await expect(
+    page
+      .locator('article')
+      .filter({ hasText: 'Solicitações pendentes' })
+      .getByText('2', { exact: true }),
+  ).toBeVisible();
   expect(
     (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze())
       .violations,
@@ -129,6 +141,18 @@ test('end-to-end MVP journey: discovery -> pending request -> professional accep
 
   await page.getByRole('button', { name: 'Recusar' }).first().click();
   await expect(page.getByText('Solicitação recusada.')).toBeVisible();
+  await expect(
+    page
+      .locator('article')
+      .filter({ hasText: 'Solicitações pendentes' })
+      .getByText('0', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page
+      .locator('article')
+      .filter({ hasText: 'Agendamentos confirmados' })
+      .getByText('1', { exact: true }),
+  ).toBeVisible();
 
   // 5. Customer returns to Meus pedidos: sees 1 Confirmed with WhatsApp link + 1 Refused without WhatsApp
   await page.getByRole('button', { name: 'Sair' }).click();
@@ -143,4 +167,11 @@ test('end-to-end MVP journey: discovery -> pending request -> professional accep
   const waLink = page.getByRole('link', { name: 'Abrir WhatsApp para combinar detalhes' });
   await expect(waLink).toHaveCount(1);
   await expect(waLink).toHaveAttribute('href', /^https:\/\/wa\.me\/5511987654321\?text=/);
+
+  await page.getByRole('button', { name: 'Confirmados (1)' }).click();
+  await expect(page.getByText('Recusado', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Abrir WhatsApp para combinar detalhes' })).toHaveCount(1);
+  await page.getByRole('button', { name: 'Encerrados (1)' }).click();
+  await expect(page.getByText('Recusado', { exact: true })).toHaveCount(1);
+  await expect(page.getByRole('link', { name: 'Abrir WhatsApp para combinar detalhes' })).toHaveCount(0);
 });

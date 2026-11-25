@@ -88,6 +88,7 @@ describe('domain/discovery', () => {
       location: '  Pinheiros ',
       availability: 'available',
       minRating: '4.5',
+      sort: 'rating',
       limit: '999',
     });
     expect(parsed).toEqual({
@@ -97,6 +98,7 @@ describe('domain/discovery', () => {
         location: 'Pinheiros',
         onlyAvailable: true,
         minRating: 4.5,
+        sort: 'rating',
         limit: 24,
       },
     });
@@ -106,5 +108,13 @@ describe('domain/discovery', () => {
     expect(parseDiscoveryQuery({ category: 'inexistente' }).ok).toBe(false);
     expect(parseDiscoveryQuery({ minRating: '6' }).ok).toBe(false);
     expect(parseDiscoveryQuery({ location: 'x'.repeat(101) }).ok).toBe(false);
+    expect(parseDiscoveryQuery({ sort: 'unknown' }).ok).toBe(false);
+  });
+
+  it('uses the existing recommendation order by default', () => {
+    expect(parseDiscoveryQuery({})).toMatchObject({
+      ok: true,
+      value: { sort: 'recommended' },
+    });
   });
 });

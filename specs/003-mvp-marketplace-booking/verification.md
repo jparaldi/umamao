@@ -29,4 +29,27 @@ Date: 2026-11-25. Branch: `feat/mvp-marketplace-booking`. Local environment: Lin
 - **Manual screen-reader walkthrough:** Not executed in this automated session; automated `axe` and keyboard checks do not substitute for manual assistive-technology verification (NVDA/VoiceOver/Orca).
 - **External PostgreSQL daemon (`docker-compose.yml`):** Local Docker socket permission was unavailable in this session (`permission denied` on `/var/run/docker.sock`); integration and E2E tests verified real PostgreSQL SQL semantics via `PGlite`. When `DATABASE_URL` is configured against an external PostgreSQL 17 server, `src/server/db/client.ts` uses `pg.Pool` with the same SQL migrations.
 - **Remote CI & SonarQube:** Remote GitHub Actions (Node 22 Linux/macOS/Windows) and authenticated SonarQube scan run upon pushing the branch / opening a PR.
-- **Graphify:** `graphify` CLI is not installed on the current PATH; `graphify-out/` will need `graphify update .` when the CLI is available.
+- **Graphify:** the CLI was initially absent from PATH; the follow-up verification below refreshed `graphify-out/` with the pinned CLI.
+
+## Follow-up Verification — Additive Improvements
+
+Date: 2026-11-25. Branch: `feat/post-mvp-enhancements`. Environment: Linux, Node `v22.23.5`,
+npm `10.9.9`, Playwright-managed Chromium.
+
+- **`npm ci`:** passed; 170 packages installed and audit reported 0 vulnerabilities.
+- **`npm run typecheck`:** passed (`next typegen && tsc --noEmit`).
+- **`npm run test:coverage`:** passed — **22 test files, 71 tests passed**. Coverage: **87.66%
+  statements, 82.59% branches, 88.95% functions, 87.76% lines**. `maxWorkers: 1` keeps the
+  PGlite-backed integration tests from timing out under concurrent worker load; all configured
+  coverage thresholds remain at 80%.
+- **`npm run build`:** passed.
+- **`npm run test:e2e`:** passed — **8 tests passed**, including the existing full booking journey,
+  sorting and favorites, request-status filtering, dashboard totals, responsive layouts, and
+  automated `axe-core` checks. The favorites page reported 0 automated accessibility violations.
+- **Graphify:** `uv tool run --from graphifyy==0.9.97 graphify update .` completed and refreshed
+  the tracked AST graph.
+- Added favorites are limited to 50 per customer and protected by server-side role/ownership
+  checks; demo portfolio entries are explicitly illustrative and do not claim to be real photos.
+
+The manual NVDA/VoiceOver/Orca walkthrough, remote multi-OS CI, authenticated SonarQube scan, and
+external PostgreSQL daemon remain unverified; this follow-up does not change those limitations.

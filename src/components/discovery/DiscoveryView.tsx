@@ -6,17 +6,20 @@ import { useState, type FormEvent } from 'react';
 import { formatBookingDateTimeBr } from '../../domain/booking';
 import { findCategoryById, INITIAL_CATEGORIES } from '../../domain/categories';
 import type { PublicProfessionalSummary } from '../../server/services/discoveryService';
+import { FavoriteButton } from '../favorites/FavoriteButton';
 import { SiteHeader, type HeaderUser } from '../layout/SiteHeader';
 import shared from '../shared/page.module.css';
 
 interface DiscoveryViewProps {
   initialUser: HeaderUser | null;
   initialProfessionals: PublicProfessionalSummary[];
+  initialFavoriteIds?: string[];
   initialFilters: {
     category: string;
     location: string;
     availability: string;
     minRating: string;
+    sort?: string;
   };
   initialError?: string | null;
 }
@@ -24,6 +27,7 @@ interface DiscoveryViewProps {
 export function DiscoveryView({
   initialUser,
   initialProfessionals,
+  initialFavoriteIds = [],
   initialFilters,
   initialError,
 }: DiscoveryViewProps) {
@@ -32,6 +36,7 @@ export function DiscoveryView({
   const [location, setLocation] = useState(initialFilters.location);
   const [onlyAvailable, setOnlyAvailable] = useState(initialFilters.availability === 'available');
   const [minRating, setMinRating] = useState(initialFilters.minRating);
+  const [sort, setSort] = useState(initialFilters.sort ?? 'recommended');
 
   function handleFilterSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -40,6 +45,7 @@ export function DiscoveryView({
     if (location.trim()) params.set('location', location.trim());
     if (onlyAvailable) params.set('availability', 'available');
     if (minRating) params.set('minRating', minRating);
+    if (sort !== 'recommended') params.set('sort', sort);
     const qs = params.toString();
     router.push(qs ? `/profissionais?${qs}` : '/profissionais');
   }
@@ -104,6 +110,20 @@ export function DiscoveryView({
                 <option value="4">4,0 ou mais</option>
                 <option value="4.5">4,5 ou mais</option>
                 <option value="4.8">4,8 ou mais</option>
+              </select>
+            </div>
+
+            <div className={shared.field}>
+              <label htmlFor="filtro-ordenacao">Ordenar por</label>
+              <select
+                id="filtro-ordenacao"
+                className={shared.select}
+                value={sort}
+                onChange={(e) => setSort(e.target.value)}
+              >
+                <option value="recommended">Recomendados</option>
+                <option value="rating">Melhor avaliação</option>
+                <option value="name">Nome (A–Z)</option>
               </select>
             </div>
 
@@ -190,6 +210,12 @@ export function DiscoveryView({
                 <Link href={`/profissionais/${pro.id}`} className={shared.primaryBtn}>
                   Ver perfil e horários
                 </Link>
+                {initialUser?.role === 'customer' && (
+                  <FavoriteButton
+                    professionalId={pro.id}
+                    initialSaved={initialFavoriteIds.includes(pro.id)}
+                  />
+                )}
               </article>
             ))}
           </section>

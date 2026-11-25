@@ -31,11 +31,11 @@ As categorias serão apresentadas com **ícones do Google em SVG** (por exemplo,
 | Nº | Funcionalidade | Como deve funcionar |
 |---|---|---|
 | 1 | Busca por localização | Buscar profissionais por bairro, cidade ou região atendida; começar com localização informada manualmente. |
-| 2 | Filtros | Filtrar por categoria, avaliação, localização e disponibilidade. **Sem filtro de preço no MVP.** |
+| 2 | Filtros | Filtrar por categoria, avaliação, localização e disponibilidade; ordenar por avaliação ou nome. **Sem filtro de preço no MVP.** |
 | 3 | Categorias com ícones | Exibir catálogo de serviços com ícones Google em SVG. |
 | 5 | Solicitação personalizada | Cliente descreve um serviço que não encontrou no catálogo; a plataforma registra a necessidade para possível atendimento. |
 | 6 | Perfil público | Foto, apresentação, especialidades, região de atendimento, avaliações e disponibilidade do profissional. |
-| 7 | Portfólio | Fotos e descrições de trabalhos anteriores no perfil do profissional. |
+| 7 | Portfólio | Fotos e descrições de trabalhos anteriores no perfil do profissional; a versão atual mostra apenas exemplos textuais ilustrativos para perfis demonstrativos, sem upload de fotos reais. |
 | 8 | Selo de verificação | Selo para profissionais efetivamente verificados, com critérios claros. |
 | 9 | Avaliações detalhadas | Estrelas, comentário e critérios como pontualidade, qualidade e comunicação. |
 | 10 | Favoritos | Cliente salva profissionais para consultar ou contratar novamente. |
@@ -66,7 +66,7 @@ A seleção acima é o **banco de ideias**, não a obrigação de implementar tu
 ### Segunda camada — se houver tempo
 
 - [ ] Portfólio com fotos (**7**).
-- [ ] Favoritos (**10**).
+- [x] Favoritos (**10**) — clientes podem salvar profissionais e consultar sua lista privada.
 - [ ] Histórico de solicitações e serviços (**14**).
 - [ ] Cancelamento e solicitação de reagendamento (**15**).
 - [ ] Avaliação em estrelas e comentário **após conclusão confirmada** (**9**).

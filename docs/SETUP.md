@@ -42,9 +42,10 @@ the complete `.agents/` tree and its provenance if that tree remains ignored.
 ## 2. Install the basic tools
 
 Install Git, Bash, `curl`, `rsync`, and Python **3.11 or newer**. Spec Kit requires Python 3.11+;
-Graphify requires 3.10+. A maintained Node.js LTS release is needed for the npm installation
-route, the TypeScript project, and Ponytail's Node-based plugin hooks. CI currently uses
-Node.js 22. Install Docker Engine or Docker Desktop for the optional SonarQube section.
+Graphify requires 3.10+. Node.js **22.12 or newer** is required for the npm installation route,
+the TypeScript project, and Ponytail's Node-based plugin hooks. `.nvmrc` selects Node.js 22 and
+CI currently uses Node.js 22. Install Docker Engine or Docker Desktop for the optional SonarQube
+section.
 
 Install the project's locked dependencies and run its current CI checks from the repository root:
 

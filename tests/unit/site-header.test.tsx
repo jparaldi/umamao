@@ -42,6 +42,7 @@ describe('SiteHeader', () => {
       />,
     );
     expect(screen.getByRole('link', { name: 'Meus pedidos' })).toHaveAttribute('href', '/meus-pedidos');
+    expect(screen.getByRole('link', { name: 'Favoritos' })).toHaveAttribute('href', '/favoritos');
     await user.click(screen.getByRole('button', { name: 'Sair' }));
     expect(pushMock).toHaveBeenCalledWith('/');
   });

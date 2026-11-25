@@ -1,9 +1,11 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { useRouter } from 'next/navigation';
 import { formatBookingDateTimeBr, type BookingStatus } from '../../domain/booking';
 import type { ProfessionalSlotItem } from '../../server/services/availabilityService';
 import type { ProfessionalBookingItem } from '../../server/services/bookingService';
+import type { ProfessionalDashboardSummary } from '../../server/services/professionalDashboardService';
 import { SiteHeader, type HeaderUser } from '../layout/SiteHeader';
 import shared from '../shared/page.module.css';
 
@@ -18,21 +20,29 @@ interface ProfessionalPanelViewProps {
   user: HeaderUser;
   initialSlots: ProfessionalSlotItem[];
   initialBookings: ProfessionalBookingItem[];
+  initialSummary: ProfessionalDashboardSummary;
 }
 
 export function ProfessionalPanelView({
   user,
   initialSlots,
   initialBookings,
+  initialSummary,
 }: ProfessionalPanelViewProps) {
+  const router = useRouter();
   const [slots, setSlots] = useState<ProfessionalSlotItem[]>(initialSlots);
   const [bookings, setBookings] = useState<ProfessionalBookingItem[]>(initialBookings);
+  const [summary, setSummary] = useState(initialSummary);
   const [date, setDate] = useState('');
   const [startTime, setStartTime] = useState('09:00');
   const [endTime, setEndTime] = useState('11:00');
   const [slotFeedback, setSlotFeedback] = useState<{ kind: 'error' | 'success'; text: string } | null>(null);
   const [bookingFeedback, setBookingFeedback] = useState<{ kind: 'error' | 'success'; text: string } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSummary(initialSummary);
+  }, [initialSummary]);
 
   async function handleAddSlot(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -63,6 +73,7 @@ export function ProfessionalPanelView({
         ),
       );
       setSlotFeedback({ kind: 'success', text: 'Horário publicado com sucesso.' });
+      router.refresh();
     } catch {
       setSlotFeedback({ kind: 'error', text: 'Erro de conexão ao publicar o horário.' });
     } finally {
@@ -82,6 +93,7 @@ export function ProfessionalPanelView({
       }
       setSlots((prev) => prev.filter((item) => item.id !== slotId));
       setSlotFeedback({ kind: 'success', text: 'Horário removido.' });
+      router.refresh();
     } catch {
       setSlotFeedback({ kind: 'error', text: 'Erro de conexão ao remover o horário.' });
     } finally {
@@ -139,6 +151,7 @@ export function ProfessionalPanelView({
             ? 'Solicitação confirmada! O cliente já pode entrar em contato pelo WhatsApp.'
             : 'Solicitação recusada.',
       });
+      router.refresh();
     } catch {
       setBookingFeedback({ kind: 'error', text: 'Erro de conexão ao registrar a decisão.' });
     } finally {
@@ -156,6 +169,26 @@ export function ProfessionalPanelView({
             Gerencie seus horários disponíveis e decida as solicitações enviadas pelos clientes.
           </p>
         </div>
+
+        <section className={`${shared.card} ${shared.stack}`} aria-labelledby="resumo-agenda">
+          <h2 id="resumo-agenda" style={{ margin: 0 }}>
+            Resumo da agenda
+          </h2>
+          <div className={shared.grid}>
+            <article className={`${shared.card} ${shared.stack}`} style={{ gap: 6 }}>
+              <strong style={{ fontSize: '1.6rem' }}>{summary.availableSlots}</strong>
+              <span>Horários livres</span>
+            </article>
+            <article className={`${shared.card} ${shared.stack}`} style={{ gap: 6 }}>
+              <strong style={{ fontSize: '1.6rem' }}>{summary.pendingRequests}</strong>
+              <span>Solicitações pendentes</span>
+            </article>
+            <article className={`${shared.card} ${shared.stack}`} style={{ gap: 6 }}>
+              <strong style={{ fontSize: '1.6rem' }}>{summary.confirmedBookings}</strong>
+              <span>Agendamentos confirmados</span>
+            </article>
+          </div>
+        </section>
 
         <section className={`${shared.card} ${shared.stack}`} aria-labelledby="solicitacoes-titulo">
           <h2 id="solicitacoes-titulo" style={{ margin: 0 }}>

@@ -23,9 +23,10 @@ Funcionalidades previstas para o sistema:
 
 O **MVP essencial** do Umamao está implementado ponta a ponta em Next.js App Router + PostgreSQL:
 - **Contas e papéis (`/entrar`):** cadastro e login de **clientes** e **profissionais** com hash `scrypt` e sessões em cookies `HttpOnly`.
-- **Busca e filtros (`/profissionais`):** busca por categoria, bairro/cidade informado manualmente, disponibilidade e avaliação (sem filtro de preço), com profissionais de demonstração claramente rotulados.
-- **Perfil público (`/profissionais/[id]`):** apresentação, especialidades, região e horários livres sem exposição pública de telefone ou e-mail.
-- **Agendamento e WhatsApp (`/meus-pedidos` e `/painel`):** cliente envia solicitações (`pending`), profissional gerencia disponibilidade e aceita ou recusa no painel com prevenção atômica de conflitos no PostgreSQL, e o link de WhatsApp (`wa.me`) com serviço e data é liberado apenas após a confirmação.
+- **Busca e filtros (`/profissionais`):** busca por categoria, bairro/cidade informado manualmente, disponibilidade e avaliação, com ordenação por avaliação ou nome (sem filtro de preço), e profissionais demonstrativos claramente rotulados.
+- **Perfil público (`/profissionais/[id]`):** apresentação, especialidades, região, horários livres e exemplos ilustrativos de trabalhos nos perfis demonstrativos, sem exposição pública de telefone ou e-mail.
+- **Favoritos (`/favoritos`):** clientes autenticados podem salvar profissionais na busca ou no perfil e consultar/remover sua lista privada.
+- **Agendamento e WhatsApp (`/meus-pedidos` e `/painel`):** cliente acompanha solicitações agrupadas por status (`pending`/`confirmed`/encerradas), profissional vê um resumo atualizado da agenda, gerencia disponibilidade e aceita ou recusa solicitações com prevenção atômica de conflitos no PostgreSQL, e o link de WhatsApp (`wa.me`) com serviço e data é liberado apenas após a confirmação.
 
 ```bash
 npm ci
@@ -55,12 +56,14 @@ Durante o desenvolvimento do projeto, ferramentas de Inteligência Artificial fo
 ## Execução dos testes
 
 ### Pré-requisitos
-- **Node.js 22** (mesma versão principal do CI) e **npm** instalados.
+- **Node.js 22.12 ou superior** e **npm** instalados. A versão mínima atende aos requisitos das dependências e também está registrada em `.nvmrc`.
 
 ### Passo a passo local
 
 1. Instale as dependências do projeto:
    ```bash
+   nvm install
+   nvm use
    npm ci
    ```
 

@@ -1,22 +1,22 @@
 # Graph Report - umamao  (2026-11-25)
 
 ## Corpus Check
-- 61 files · ~39,381 words
+- 134 files · ~62,685 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 13 file(s) not represented in the graph (top: .ttf 5, (none) 4, .css 3)
+- Unclassified: 17 file(s) not represented in the graph (top: (none) 5, .ttf 5, .css 5)
 
 ## Summary
-- 451 nodes · 525 edges · 41 communities (27 shown, 14 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 5 edges (avg confidence: 0.5)
+- 742 nodes · 1533 edges · 50 communities (36 shown, 14 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 19 edges (avg confidence: 0.79)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `efd26bc1`
+- Built from commit: `f23aee99`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- create-new-feature.sh
+- getDb
 - common.sh
 - Tasks: [FEATURE NAME]
 - steps
@@ -30,7 +30,7 @@
 - [CHECKLIST TYPE] Checklist: [FEATURE NAME]
 - Umamao agent instructions
 - 001-ui-ux-direction/plan.md
-- HomePage.tsx
+- ProfessionalPanelView.tsx
 - steps
 - Feature Specification: UI and UX Direction
 - devDependencies
@@ -43,9 +43,9 @@
 - layout.tsx
 - @playwright/test
 - compilerOptions
-- @testing-library/jest-dom
-- @testing-library/react
-- @testing-library/user-event
+- client.ts
+- 8. SonarQube Community Build: local setup
+- postgres
 - brand/README.md
 - fonts/README.md
 - categories/README.md
@@ -54,43 +54,54 @@
 - 002-initial-frontend/data-model.md
 - 002-initial-frontend/quickstart.md
 - 002-initial-frontend/research.md
+- dependencies
+- Implementation Plan: Initial frontend
+- findCategoryById
+- @testing-library/jest-dom
+- Verification — initial frontend
+- SETUP.md
+- Specification Quality Checklist: UI and UX Direction
+- Research: UI and UX Direction
+- UI and Journey Map Contract
+- Design Preparation and Validation
+- Data Model: MVP Marketplace, Accounts, and Booking Flow
 
 ## God Nodes (most connected - your core abstractions)
-1. `compilerOptions` - 16 edges
-2. `Tasks: [FEATURE NAME]` - 13 edges
-3. `create-new-feature.sh script` - 11 edges
-4. `Set up Umamao on a new machine` - 11 edges
-5. `Product` - 10 edges
-6. `Tasks: UI and UX Direction` - 10 edges
-7. `steps` - 9 edges
-8. `scripts` - 9 edges
-9. `HomePage()` - 9 edges
-10. `Umamao 🧡` - 9 edges
+1. `getDb()` - 44 edges
+2. `next` - 30 edges
+3. `AppError` - 29 edges
+4. `DbClient` - 28 edges
+5. `handleRouteError()` - 28 edges
+6. `vitest` - 25 edges
+7. `requireUser()` - 20 edges
+8. `SiteHeader()` - 18 edges
+9. `findCategoryById()` - 17 edges
+10. `getSessionUser()` - 17 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `setup()` --calls--> `HomePage()`  [EXTRACTED]
-  tests/unit/home.test.tsx → src/components/home/HomePage.tsx
-- `create-new-feature.sh script` --calls--> `get_repo_root()`  [EXTRACTED]
-  .specify/scripts/bash/create-new-feature.sh → .specify/scripts/bash/common.sh
-- `create-new-feature.sh script` --calls--> `_persist_feature_json()`  [EXTRACTED]
-  .specify/scripts/bash/create-new-feature.sh → .specify/scripts/bash/common.sh
-- `create-new-feature.sh script` --calls--> `resolve_template_content()`  [EXTRACTED]
-  .specify/scripts/bash/create-new-feature.sh → .specify/scripts/bash/common.sh
-- `Page()` --calls--> `HomePage()`  [EXTRACTED]
-  src/app/page.tsx → src/components/home/HomePage.tsx
+- `Phase 3: PostgreSQL Persistence & Services (TDD + Real DB Integration)` --references--> `DbClient`  [INFERRED]
+  specs/003-mvp-marketplace-booking/tasks.md → src/server/db/client.ts
+- `Architecture and Module Boundaries` --references--> `HomePage()`  [INFERRED]
+  specs/003-mvp-marketplace-booking/plan.md → src/components/home/HomePage.tsx
+- `Architecture and Module Boundaries` --references--> `SiteHeader()`  [INFERRED]
+  specs/003-mvp-marketplace-booking/plan.md → src/components/layout/SiteHeader.tsx
+- `Phase 5: Frontend Pages & Components (TDD)` --references--> `SiteHeader()`  [INFERRED]
+  specs/003-mvp-marketplace-booking/tasks.md → src/components/layout/SiteHeader.tsx
+- `Architecture and Module Boundaries` --references--> `DbClient`  [INFERRED]
+  specs/003-mvp-marketplace-booking/plan.md → src/server/db/client.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (41 total, 14 thin omitted)
+## Communities (50 total, 14 thin omitted)
 
-### Community 0 - "create-new-feature.sh"
-Cohesion: 0.36
-Nodes (9): clean_branch_name(), contains_non_ascii(), fit_branch_name(), generate_branch_name(), get_highest_from_specs(), is_feature_number_in_range(), create-new-feature.sh script, spec_prefix_exists() (+1 more)
+### Community 0 - "getDb"
+Cohesion: 0.14
+Nodes (37): nextConfig, next, POST(), POST(), GET(), POST(), DELETE(), GET() (+29 more)
 
 ### Community 1 - "common.sh"
-Cohesion: 0.16
-Nodes (21): check-prerequisites.sh script, check_dir(), check_file(), find_specify_root(), format_speckit_command(), get_current_branch(), get_feature_paths(), get_invoke_separator() (+13 more)
+Cohesion: 0.11
+Nodes (30): check-prerequisites.sh script, check_dir(), check_file(), find_specify_root(), format_speckit_command(), get_current_branch(), get_feature_paths(), get_invoke_separator() (+22 more)
 
 ### Community 2 - "Tasks: [FEATURE NAME]"
 Cohesion: 0.07
@@ -101,8 +112,8 @@ Cohesion: 0.06
 Nodes (30): args, inputs, integration, spec, default, prompt, type, any (+22 more)
 
 ### Community 4 - "Set up Umamao on a new machine"
-Cohesion: 0.12
-Nodes (17): 1. Restore the repository before generating anything, 2. Install the basic tools, 3. Set up Codex and its plugin support, 4. Restore Spec Kit without overwriting governance, 5. Restore Graphify and its per-checkout hooks, 6. Install Ponytail and Impeccable, 7. Restore the project's additional skills, 8. SonarQube Community Build: local setup (+9 more)
+Cohesion: 0.17
+Nodes (12): 1. Restore the repository before generating anything, 2. Install the basic tools, 3. Set up Codex and its plugin support, 4. Restore Spec Kit without overwriting governance, 5. Restore Graphify and its per-checkout hooks, 6. Install Ponytail and Impeccable, 7. Restore the project's additional skills, 9. Worktrees, verification, and maintenance (+4 more)
 
 ### Community 5 - "Feature Specification: [FEATURE NAME]"
 Cohesion: 0.15
@@ -113,8 +124,8 @@ Cohesion: 0.17
 Nodes (12): 1. Visão do projeto, 2. Categorias iniciais, 3. Ideias selecionadas, 4. Escopo proposto para o MVP, 5. Fluxo principal do usuário, 6. Decisões de produto, 7. Identidade visual, 8. Pontos para definir com a equipe (+4 more)
 
 ### Community 7 - "package.json"
-Cohesion: 0.22
-Nodes (10): dependencies, react@19.3.1, react-dom@19.3.1, description, name, private, type, version (+2 more)
+Cohesion: 0.20
+Nodes (9): description, typescript@^5.6.3, engines, node, name, private, type, version (+1 more)
 
 ### Community 8 - "Core Principles"
 Cohesion: 0.18
@@ -133,16 +144,12 @@ Cohesion: 0.40
 Nodes (4): [Category 1], [Category 2], [CHECKLIST TYPE] Checklist: [FEATURE NAME], Notes
 
 ### Community 12 - "Umamao agent instructions"
-Cohesion: 0.06
-Nodes (27): Engineering and verification, Git and collaboration, graphify, Product invariants, Project initialization and tooling, Start here, Umamao agent instructions, Design Handoff: UI and UX Direction (+19 more)
+Cohesion: 0.25
+Nodes (7): Engineering and verification, Git and collaboration, graphify, Product invariants, Project initialization and tooling, Start here, Umamao agent instructions
 
-### Community 13 - "001-ui-ux-direction/plan.md"
-Cohesion: 0.08
-Nodes (23): Content Quality, Feature Readiness, Notes, Requirement Completeness, Specification Quality Checklist: UI and UX Direction, Deliverables and Structure, Journey Map Contract, Quality and Handoff (+15 more)
-
-### Community 14 - "HomePage.tsx"
-Cohesion: 0.12
-Nodes (16): vitest@4.1.12, vitest, Page(), BrandLogo(), BrandLogoProps, accountNotices, CategoryIcon(), featured (+8 more)
+### Community 14 - "ProfessionalPanelView.tsx"
+Cohesion: 0.05
+Nodes (62): @testing-library/react@16.3.3, @testing-library/user-event@14.6.10, react, @testing-library/react, @testing-library/user-event, dynamic, ProfessionalProfilePage(), dynamic (+54 more)
 
 ### Community 15 - "steps"
 Cohesion: 0.09
@@ -153,12 +160,12 @@ Cohesion: 0.12
 Nodes (16): Assumptions, Clarifications, Edge Cases, Feature Specification: UI and UX Direction, Functional Requirements, Key Entities, Measurable Outcomes, Requirements *(mandatory)* (+8 more)
 
 ### Community 17 - "devDependencies"
-Cohesion: 0.15
-Nodes (13): devDependencies, jsdom@29.1.1, @types/node@26.6.6, @types/react@19.3.0, @types/react-dom@19.3.0, typescript@^5.6.3, @vitest/coverage-v8@4.1.12, jsdom (+5 more)
+Cohesion: 0.14
+Nodes (14): devDependencies, jsdom@29.1.1, @types/node@26.6.6, @types/pg@^8.23.1, @types/react@19.3.0, @types/react-dom@19.3.0, vitest@4.1.12, @vitest/coverage-v8@4.1.12 (+6 more)
 
 ### Community 18 - "Umamao 🧡"
-Cohesion: 0.17
-Nodes (12): Estado atual e execução, Estrutura do projeto, Execução dos testes, Fluxo de envio ao GitHub, Integrantes, Passo a passo local, Pré-requisitos, Sobre o sistema (+4 more)
+Cohesion: 0.06
+Nodes (31): Estado atual e execução, Estrutura do projeto, Execução dos testes, Fluxo de envio ao GitHub, Integrantes, Passo a passo local, Pré-requisitos, Sobre o sistema (+23 more)
 
 ### Community 19 - "Tasks: UI and UX Direction"
 Cohesion: 0.18
@@ -180,17 +187,57 @@ Nodes (9): Complexity Tracking, Constitution Check, Documentation (this feature)
 Cohesion: 0.29
 Nodes (6): Phase 1: Planning and foundation, Phase 2: US1 — Home and category selection, Phase 3: US2 — Honest interaction feedback, Phase 4: Verification and handoff, Phase 5: Convergence follow-ups, Tasks: Initial frontend
 
-### Community 24 - "layout.tsx"
-Cohesion: 0.33
-Nodes (3): next@16.4.6, next, metadata
-
 ### Community 25 - "@playwright/test"
-Cohesion: 0.33
+Cohesion: 0.32
 Nodes (4): @axe-core/playwright@4.14.0, @playwright/test@1.65.1, @axe-core/playwright, @playwright/test
 
 ### Community 27 - "compilerOptions"
 Cohesion: 0.11
 Nodes (18): compilerOptions, allowJs, esModuleInterop, forceConsistentCasingInFileNames, incremental, isolatedModules, jsx, lib (+10 more)
+
+### Community 28 - "client.ts"
+Cohesion: 0.10
+Nodes (40): vitest, dynamic, PainelPage(), hashPassword(), verifyPassword(), AuthenticatedUser, createSession(), hashSessionToken() (+32 more)
+
+### Community 29 - "8. SonarQube Community Build: local setup"
+Cohesion: 0.40
+Nodes (5): 8. SonarQube Community Build: local setup, Existing native ZIP installation on openSUSE, Install a scanner and submit analysis when source code exists, Optional Codex integration and CI, Start a local evaluation server
+
+### Community 30 - "postgres"
+Cohesion: 0.11
+Nodes (17): POSTGRES_DB, POSTGRES_PASSWORD, POSTGRES_USER, interval, retries, test, timeout, environment (+9 more)
+
+### Community 39 - "dependencies"
+Cohesion: 0.22
+Nodes (9): dependencies, @electric-sql/pglite@^0.6.0, next@16.4.6, pg@^8.23.1, react@19.3.1, react-dom@19.3.1, @electric-sql/pglite, pg (+1 more)
+
+### Community 40 - "Implementation Plan: Initial frontend"
+Cohesion: 0.13
+Nodes (13): Constitution Check, Delivery and verification, Implementation Plan: Initial frontend, Scope and structure, Summary and technical context, Tooling constraints, Assumptions and boundaries, Feature Specification: Initial frontend (+5 more)
+
+### Community 41 - "findCategoryById"
+Cohesion: 0.06
+Nodes (37): Phase 1: Specification & Foundation, Phase 2: Pure Domain Rules (TDD), Phase 3: PostgreSQL Persistence & Services (TDD + Real DB Integration), Phase 4: API Route Handlers, Phase 5: Frontend Pages & Components (TDD), Phase 6: Verification, E2E & Documentation, Phase 7: Additive Product Improvements, Tasks: MVP Marketplace, Accounts, and Booking Flow (+29 more)
+
+### Community 43 - "Verification — initial frontend"
+Cohesion: 0.29
+Nodes (6): Convergence review, Intentional reference adaptations, Observed results, Outstanding verification and scope, Validation correction — 2026-11-25, Verification — initial frontend
+
+### Community 45 - "Specification Quality Checklist: UI and UX Direction"
+Cohesion: 0.33
+Nodes (5): Content Quality, Feature Readiness, Notes, Requirement Completeness, Specification Quality Checklist: UI and UX Direction
+
+### Community 46 - "Research: UI and UX Direction"
+Cohesion: 0.33
+Nodes (6): Decision 1: A task-led experience with Umamao's own identity, Decision 2: Review, truthful status, and recovery, Decision 3: Responsive, accessible design intent and honest verification, Decision 4: Figma screens and an editable journey map, Deferred Product and Implementation Decisions, Research: UI and UX Direction
+
+### Community 48 - "UI and Journey Map Contract"
+Cohesion: 0.40
+Nodes (5): Deliverables and Structure, Journey Map Contract, Quality and Handoff, Screen and State Inventory, UI and Journey Map Contract
+
+### Community 49 - "Design Preparation and Validation"
+Cohesion: 0.40
+Nodes (5): Design Preparation and Validation, Later Application Release Checks, Moderated Static-Screen Walkthrough, Prepare and Review the Design, Prerequisites
 
 ## Knowledge Gaps
 - **14 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
@@ -198,17 +245,17 @@ Nodes (18): compilerOptions, allowJs, esModuleInterop, forceConsistentCasingInFi
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Set up Umamao on a new machine` connect `Set up Umamao on a new machine` to `Umamao agent instructions`?**
-  _High betweenness centrality (0.024) - this node is a cross-community bridge._
+- **Why does `Architecture and Module Boundaries` connect `Umamao 🧡` to `findCategoryById`, `client.ts`, `ProfessionalPanelView.tsx`?**
+  _High betweenness centrality (0.217) - this node is a cross-community bridge._
+- **Are the 2 inferred relationships involving `DbClient` (e.g. with `Architecture and Module Boundaries` and `Phase 3: PostgreSQL Persistence & Services (TDD + Real DB Integration)`) actually correct?**
+  _`DbClient` has 2 INFERRED edges - model-reasoned connections that need verification._
+- **Should `getDb` be split into smaller, more focused modules?**
+  _Cohesion score 0.1409090909090909 - nodes in this community are weakly interconnected._
+- **Why does `DbClient` connect `client.ts` to `getDb`, `findCategoryById`, `Umamao 🧡`, `ProfessionalPanelView.tsx`?**
+  _High betweenness centrality (0.136) - this node is a cross-community bridge._
+- **Should `common.sh` be split into smaller, more focused modules?**
+  _Cohesion score 0.11470985155195682 - nodes in this community are weakly interconnected._
 - **Should `Tasks: [FEATURE NAME]` be split into smaller, more focused modules?**
   _Cohesion score 0.07407407407407407 - nodes in this community are weakly interconnected._
-- **Why does `Feature Specification: UI and UX Direction` connect `Feature Specification: UI and UX Direction` to `001-ui-ux-direction/plan.md`?**
-  _High betweenness centrality (0.023) - this node is a cross-community bridge._
 - **Should `steps` be split into smaller, more focused modules?**
   _Cohesion score 0.06451612903225806 - nodes in this community are weakly interconnected._
-- **Why does `Umamao 🧡` connect `Umamao 🧡` to `Umamao agent instructions`?**
-  _High betweenness centrality (0.017) - this node is a cross-community bridge._
-- **Should `Set up Umamao on a new machine` be split into smaller, more focused modules?**
-  _Cohesion score 0.11764705882352941 - nodes in this community are weakly interconnected._
-- **Should `Umamao agent instructions` be split into smaller, more focused modules?**
-  _Cohesion score 0.05855855855855856 - nodes in this community are weakly interconnected._

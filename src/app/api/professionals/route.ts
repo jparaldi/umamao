@@ -12,6 +12,7 @@ export async function GET(request: Request) {
       location: url.searchParams.get('location') ?? undefined,
       availability: url.searchParams.get('availability') ?? undefined,
       minRating: url.searchParams.get('minRating') ?? undefined,
+      sort: url.searchParams.get('sort') ?? undefined,
       limit: url.searchParams.get('limit') ?? undefined,
     });
     return NextResponse.json({ professionals }, { status: 200 });

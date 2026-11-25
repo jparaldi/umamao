@@ -41,3 +41,13 @@
 - [x] T028 Run `typecheck`, `test:coverage`, `build`, and `test:e2e`; record results in `specs/003-mvp-marketplace-booking/verification.md`.
 - [x] T029 Update `README.md` and `RFC.md` to reflect the completed MVP.
 - [ ] T030 Perform manual screen-reader walkthrough across new MVP flows and record results in `verification.md`.
+
+## Phase 7: Additive Product Improvements
+- [x] T031 Declare the Node.js 22.12 minimum in package metadata, `.nvmrc`, and setup instructions.
+- [x] T032 Add clearly labeled illustrative portfolio entries to demonstration profiles without implying real photos.
+- [x] T033 Add private, bounded favorite persistence and customer-authorized API routes with PostgreSQL integration tests.
+- [x] T034 Add customer favorite controls, a `/favoritos` page, and saved-state coverage across discovery and profiles.
+- [x] T035 Add validated discovery ordering by rating or name while preserving the original recommendation order.
+- [x] T036 Add customer request filters for pending, confirmed, and closed states without changing booking transitions.
+- [x] T037 Add complete aggregate availability and booking counts to the professional dashboard.
+- [x] T038 Expand E2E coverage, stabilize the full test run, refresh Graphify output, and record verification results.

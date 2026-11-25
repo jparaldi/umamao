@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useState } from 'react';
 import { formatBookingDateTimeBr, type BookingStatus } from '../../domain/booking';
 import type { CustomerBookingItem } from '../../server/services/bookingService';
 import { SiteHeader, type HeaderUser } from '../layout/SiteHeader';
@@ -20,6 +21,20 @@ export function MyBookingsView({
   user: HeaderUser;
   bookings: CustomerBookingItem[];
 }) {
+  const [selectedFilter, setSelectedFilter] = useState<'all' | 'pending' | 'confirmed' | 'closed'>(
+    'all',
+  );
+  const pendingCount = bookings.filter((booking) => booking.status === 'pending').length;
+  const confirmedCount = bookings.filter((booking) => booking.status === 'confirmed').length;
+  const closedCount = bookings.filter(
+    (booking) => booking.status === 'refused' || booking.status === 'expired',
+  ).length;
+  const visibleBookings = bookings.filter((booking) => {
+    if (selectedFilter === 'all') return true;
+    if (selectedFilter === 'closed') return booking.status === 'refused' || booking.status === 'expired';
+    return booking.status === selectedFilter;
+  });
+
   return (
     <div className={shared.shell}>
       <SiteHeader initialUser={user} />
@@ -46,7 +61,50 @@ export function MyBookingsView({
           </section>
         ) : (
           <section className={shared.stack} aria-label="Lista de solicitações">
-            {bookings.map((booking) => {
+            <div className={shared.row} role="group" aria-label="Filtrar pedidos">
+              <button
+                type="button"
+                className={selectedFilter === 'all' ? shared.primaryBtn : shared.secondaryBtn}
+                aria-pressed={selectedFilter === 'all'}
+                onClick={() => setSelectedFilter('all')}
+              >
+                Todos ({bookings.length})
+              </button>
+              <button
+                type="button"
+                className={
+                  selectedFilter === 'pending' ? shared.primaryBtn : shared.secondaryBtn
+                }
+                aria-pressed={selectedFilter === 'pending'}
+                onClick={() => setSelectedFilter('pending')}
+              >
+                Pendentes ({pendingCount})
+              </button>
+              <button
+                type="button"
+                className={
+                  selectedFilter === 'confirmed' ? shared.primaryBtn : shared.secondaryBtn
+                }
+                aria-pressed={selectedFilter === 'confirmed'}
+                onClick={() => setSelectedFilter('confirmed')}
+              >
+                Confirmados ({confirmedCount})
+              </button>
+              <button
+                type="button"
+                className={selectedFilter === 'closed' ? shared.primaryBtn : shared.secondaryBtn}
+                aria-pressed={selectedFilter === 'closed'}
+                onClick={() => setSelectedFilter('closed')}
+              >
+                Encerrados ({closedCount})
+              </button>
+            </div>
+
+            {visibleBookings.length === 0 ? (
+              <p className={shared.muted} role="status" style={{ margin: 0 }}>
+                Não há pedidos neste grupo.
+              </p>
+            ) : visibleBookings.map((booking) => {
               const meta = STATUS_META[booking.status];
               return (
                 <article key={booking.id} className={`${shared.card} ${shared.stack}`}>

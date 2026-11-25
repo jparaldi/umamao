@@ -5,16 +5,19 @@ import { useState, type FormEvent } from 'react';
 import { formatBookingDateTimeBr } from '../../domain/booking';
 import { findCategoryById } from '../../domain/categories';
 import type { PublicProfessionalDetail } from '../../server/services/discoveryService';
+import { FavoriteButton } from '../favorites/FavoriteButton';
 import { SiteHeader, type HeaderUser } from '../layout/SiteHeader';
 import shared from '../shared/page.module.css';
 
 interface ProfessionalProfileViewProps {
   initialUser: HeaderUser | null;
+  initialFavorite?: boolean;
   professional: PublicProfessionalDetail;
 }
 
 export function ProfessionalProfileView({
   initialUser,
+  initialFavorite = false,
   professional,
 }: ProfessionalProfileViewProps) {
   const [selectedSlotId, setSelectedSlotId] = useState(professional.availableSlots[0]?.id ?? '');
@@ -102,7 +105,39 @@ export function ProfessionalProfileView({
           <p className={shared.muted} style={{ margin: 0 }}>
             O contato por WhatsApp é liberado somente após o profissional confirmar seu horário.
           </p>
+          {initialUser?.role === 'customer' && (
+            <FavoriteButton
+              professionalId={professional.id}
+              initialSaved={initialFavorite}
+            />
+          )}
         </section>
+
+        {professional.isDemo && professional.portfolio.length > 0 && (
+          <section className={`${shared.card} ${shared.stack}`} aria-labelledby="trabalhos-demo">
+            <div className={shared.stack} style={{ gap: 6 }}>
+              <h2 id="trabalhos-demo" style={{ margin: 0 }}>
+                Trabalhos de demonstração
+              </h2>
+              <p className={shared.muted} style={{ margin: 0 }}>
+                Exemplos ilustrativos, não são fotos de trabalhos reais.
+              </p>
+            </div>
+            <div className={shared.grid}>
+              {professional.portfolio.map((work) => (
+                <article key={work.title} className={`${shared.card} ${shared.stack}`}>
+                  <span className={shared.badge}>
+                    {findCategoryById(work.categoryId)?.name ?? work.categoryId}
+                  </span>
+                  <h3 style={{ margin: 0 }}>{work.title}</h3>
+                  <p className={shared.muted} style={{ margin: 0 }}>
+                    {work.description}
+                  </p>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
 
         <section className={`${shared.card} ${shared.stack}`} aria-labelledby="horarios-titulo">
           <h2 id="horarios-titulo" style={{ margin: 0 }}>
