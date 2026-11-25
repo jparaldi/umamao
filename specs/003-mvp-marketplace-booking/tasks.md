@@ -39,5 +39,5 @@
 - [x] T026 Expand `vitest.config.ts` to include integration tests and server coverage >= 80%.
 - [x] T027 Add full-journey Playwright E2E and `axe` WCAG 2.2 AA tests in `tests/e2e/mvp-journey.spec.ts`.
 - [x] T028 Run `typecheck`, `test:coverage`, `build`, and `test:e2e`; record results in `specs/003-mvp-marketplace-booking/verification.md`.
-- [ ] T029 Update `README.md` and `RFC.md` to reflect the completed MVP.
+- [x] T029 Update `README.md` and `RFC.md` to reflect the completed MVP.
 - [ ] T030 Perform manual screen-reader walkthrough across new MVP flows and record results in `verification.md`.
