@@ -22,6 +22,22 @@ const proUser = {
 };
 
 describe('ProfessionalPanelView', () => {
+  it('shows an overview based on complete dashboard totals', () => {
+    render(
+      <ProfessionalPanelView
+        user={proUser}
+        initialSlots={[]}
+        initialBookings={[]}
+        initialSummary={{ availableSlots: 3, pendingRequests: 2, confirmedBookings: 1 }}
+      />,
+    );
+
+    expect(screen.getByRole('heading', { name: 'Resumo da agenda' })).toBeInTheDocument();
+    expect(screen.getByText('3', { selector: 'strong' })).toBeInTheDocument();
+    expect(screen.getByText('2', { selector: 'strong' })).toBeInTheDocument();
+    expect(screen.getByText('1', { selector: 'strong' })).toBeInTheDocument();
+  });
+
   it('accepts a pending request and automatically marks competing pending requests on the same slot as refused', async () => {
     const user = userEvent.setup();
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
@@ -72,6 +88,7 @@ describe('ProfessionalPanelView', () => {
             decidedAt: null,
           },
         ]}
+        initialSummary={{ availableSlots: 0, pendingRequests: 2, confirmedBookings: 0 }}
       />,
     );
 
@@ -115,6 +132,7 @@ describe('ProfessionalPanelView', () => {
             decidedAt: null,
           },
         ]}
+        initialSummary={{ availableSlots: 0, pendingRequests: 1, confirmedBookings: 0 }}
       />,
     );
 
@@ -145,7 +163,14 @@ describe('ProfessionalPanelView', () => {
       )
       .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }));
 
-    render(<ProfessionalPanelView user={proUser} initialSlots={[]} initialBookings={[]} />);
+    render(
+      <ProfessionalPanelView
+        user={proUser}
+        initialSlots={[]}
+        initialBookings={[]}
+        initialSummary={{ availableSlots: 0, pendingRequests: 0, confirmedBookings: 0 }}
+      />,
+    );
     expect(screen.getByText('Nenhuma solicitação recebida até o momento.')).toBeInTheDocument();
     expect(screen.getByText('Você ainda não tem horários publicados.')).toBeInTheDocument();
 

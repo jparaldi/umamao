@@ -26,7 +26,7 @@ O **MVP essencial** do Umamao está implementado ponta a ponta em Next.js App Ro
 - **Busca e filtros (`/profissionais`):** busca por categoria, bairro/cidade informado manualmente, disponibilidade e avaliação, com ordenação por avaliação ou nome (sem filtro de preço), e profissionais demonstrativos claramente rotulados.
 - **Perfil público (`/profissionais/[id]`):** apresentação, especialidades, região, horários livres e exemplos ilustrativos de trabalhos nos perfis demonstrativos, sem exposição pública de telefone ou e-mail.
 - **Favoritos (`/favoritos`):** clientes autenticados podem salvar profissionais na busca ou no perfil e consultar/remover sua lista privada.
-- **Agendamento e WhatsApp (`/meus-pedidos` e `/painel`):** cliente acompanha solicitações agrupadas por status (`pending`/`confirmed`/encerradas), profissional gerencia disponibilidade e aceita ou recusa no painel com prevenção atômica de conflitos no PostgreSQL, e o link de WhatsApp (`wa.me`) com serviço e data é liberado apenas após a confirmação.
+- **Agendamento e WhatsApp (`/meus-pedidos` e `/painel`):** cliente acompanha solicitações agrupadas por status (`pending`/`confirmed`/encerradas), profissional vê um resumo atualizado da agenda, gerencia disponibilidade e aceita ou recusa solicitações com prevenção atômica de conflitos no PostgreSQL, e o link de WhatsApp (`wa.me`) com serviço e data é liberado apenas após a confirmação.
 
 ```bash
 npm ci

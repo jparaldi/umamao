@@ -5,6 +5,7 @@ import { getSessionUser, SESSION_COOKIE_NAME } from '../../server/auth/session';
 import { getDb } from '../../server/db';
 import { listMyAvailability } from '../../server/services/availabilityService';
 import { listProfessionalBookings } from '../../server/services/bookingService';
+import { getProfessionalDashboardSummary } from '../../server/services/professionalDashboardService';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,10 +21,18 @@ export default async function PainelPage() {
     redirect('/meus-pedidos');
   }
 
-  const [slots, bookings] = await Promise.all([
+  const [slots, bookings, summary] = await Promise.all([
     listMyAvailability(db, user),
     listProfessionalBookings(db, user),
+    getProfessionalDashboardSummary(db, user),
   ]);
 
-  return <ProfessionalPanelView user={user} initialSlots={slots} initialBookings={bookings} />;
+  return (
+    <ProfessionalPanelView
+      user={user}
+      initialSlots={slots}
+      initialBookings={bookings}
+      initialSummary={summary}
+    />
+  );
 }

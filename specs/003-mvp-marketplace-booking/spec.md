@@ -50,6 +50,7 @@ To satisfy Constitution Section *Product and Technology Constraints* (Booking in
 ### US4 — Professional Workspace: Availability and Request Decisions (P1)
 - Signed-in professionals access `/painel` to add/remove future availability slots (cannot delete a slot with a confirmed booking).
 - Professionals view only requests assigned to them and can **Aceitar** (`confirmed`) or **Recusar** (`refused`) pending requests.
+- The professional workspace shows aggregate counts of future free slots, active pending requests, and future confirmed bookings.
 - Conflicting confirmations return an honest conflict error without false success.
 
 ## Functional Requirements
@@ -60,6 +61,7 @@ To satisfy Constitution Section *Product and Technology Constraints* (Booking in
 - **FR-004:** Label all seeded demonstration profiles and data clearly as `Demonstração`.
 - **FR-005:** Enforce WCAG 2.2 AA semantics, keyboard navigation, visible focus, accessible errors, and 320px reflow across all new pages.
 - **FR-006:** Let customers filter their own requests by pending, confirmed, and closed states while preserving all current booking and WhatsApp rules.
+- **FR-007:** Show professionals bounded aggregate counts for their own upcoming availability and booking requests; counts must not expose another professional's data.
 
 ## Success Criteria
 
