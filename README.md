@@ -55,12 +55,14 @@ Durante o desenvolvimento do projeto, ferramentas de Inteligência Artificial fo
 ## Execução dos testes
 
 ### Pré-requisitos
-- **Node.js 22** (mesma versão principal do CI) e **npm** instalados.
+- **Node.js 22.12 ou superior** e **npm** instalados. A versão mínima atende aos requisitos das dependências e também está registrada em `.nvmrc`.
 
 ### Passo a passo local
 
 1. Instale as dependências do projeto:
    ```bash
+   nvm install
+   nvm use
    npm ci
    ```
 

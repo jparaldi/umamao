@@ -4,6 +4,9 @@
   "private": true,
   "description": "Plataforma web para conectar clientes a profissionais de serviços do dia a dia",
   "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
