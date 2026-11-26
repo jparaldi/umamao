@@ -21,7 +21,59 @@ const proUser = {
   isDemo: false,
 };
 
+const professionalBooking = {
+  id: 'accepted',
+  customerId: 'cust-1',
+  customerName: 'Lucas',
+  categoryId: 'cleaning',
+  categoryName: 'Faxina',
+  slotId: 'slot-1',
+  startsAt: '2026-11-27T12:00:00.000Z',
+  endsAt: '2026-11-27T15:00:00.000Z',
+  notes: '',
+  status: 'confirmed' as const,
+  decisionReason: null,
+  createdAt: '2026-11-25T15:00:00.000Z',
+  decidedAt: '2026-11-25T16:00:00.000Z',
+  completionReportedAt: null,
+  completedAt: null,
+  canReportCompletion: false,
+};
+
 describe('ProfessionalPanelView', () => {
+  it('reports eligible work and lets the professional retry an unverifiable result', async () => {
+    const saved = { id: professionalBooking.id, completionReportedAt: professionalBooking.endsAt, completedAt: null };
+    const submit = vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response(JSON.stringify({ error: 'A conclusão não foi registrada.' }), { status: 409 }))
+      .mockRejectedValueOnce(new TypeError('Lost response'))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ booking: saved })));
+    const user = userEvent.setup();
+    render(<ProfessionalPanelView user={proUser} initialSlots={[]} initialBookings={[
+      { ...professionalBooking, canReportCompletion: true },
+      { ...professionalBooking, id: 'future' },
+    ]} initialSummary={{ availableSlots: 0, pendingRequests: 0, confirmedBookings: 1 }} />);
+    const report = () => screen.getByRole('button', { name: 'Informar que o serviço foi realizado' });
+    await user.click(report());
+    expect(await screen.findByRole('alert')).toHaveTextContent('A conclusão não foi registrada.');
+    await user.click(report());
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível verificar o resultado.');
+    await user.click(report());
+    expect(await screen.findByText('Aguardando confirmação da conclusão')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Informar que o serviço foi realizado' })).toBeNull();
+    expect(submit).toHaveBeenLastCalledWith('/api/bookings/accepted/completion', expect.objectContaining({
+      body: JSON.stringify({ action: 'report' }),
+    }));
+  });
+
+  it('explains the customer initiates contact on accepted and awaiting bookings', () => {
+    render(<ProfessionalPanelView user={proUser} initialSlots={[]} initialBookings={[
+      professionalBooking,
+      { ...professionalBooking, id: 'reported', completionReportedAt: professionalBooking.endsAt },
+    ]} initialSummary={{ availableSlots: 0, pendingRequests: 0, confirmedBookings: 0 }} />);
+    expect(screen.getAllByText('O cliente inicia a conversa pelo WhatsApp.')).toHaveLength(2);
+    expect(screen.queryByRole('link', { name: /WhatsApp/ })).toBeNull();
+  });
+
   it('shows an overview based on complete dashboard totals', () => {
     render(
       <ProfessionalPanelView

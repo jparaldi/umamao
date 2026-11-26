@@ -1,37 +1,53 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
-import { formatBookingDateTimeBr, type BookingStatus } from '../../domain/booking';
+import { useEffect, useRef, useState } from 'react';
+import { formatBookingDateTimeBr, getBookingStage, type BookingCompletion, type BookingStage } from '../../domain/booking';
 import type { CustomerBookingItem } from '../../server/services/bookingService';
 import { SiteHeader, type HeaderUser } from '../layout/SiteHeader';
 import shared from '../shared/page.module.css';
+import { BookingCompletionButton } from './BookingCompletionButton';
+import { BookingPagination } from './BookingPagination';
 
-const STATUS_META: Record<BookingStatus, { label: string; badgeClass: string }> = {
+const STATUS_META: Record<BookingStage, { label: string; badgeClass: string }> = {
   pending: { label: 'Pendente', badgeClass: shared.badgePending },
   confirmed: { label: 'Confirmado', badgeClass: shared.badgeConfirmed },
   refused: { label: 'Recusado', badgeClass: shared.badgeRefused },
   expired: { label: 'Expirado', badgeClass: shared.badgeExpired },
+  awaiting_completion_confirmation: { label: 'Aguardando confirmação da conclusão', badgeClass: shared.badgePending },
+  completed: { label: 'Concluído', badgeClass: shared.badgeConfirmed },
 };
 
 export function MyBookingsView({
   user,
-  bookings,
+  bookings: initialBookings,
+  page = 1,
+  hasNextPage = false,
 }: {
   user: HeaderUser;
   bookings: CustomerBookingItem[];
+  page?: number;
+  hasNextPage?: boolean;
 }) {
+  const [savedCompletions, setSavedCompletions] = useState<Record<string, BookingCompletion>>({});
+  const [notice, setNotice] = useState('');
+  const noticeRef = useRef<HTMLParagraphElement>(null);
+  const bookings = initialBookings.map((booking) => ({ ...booking, ...savedCompletions[booking.id] }));
+  useEffect(() => {
+    if (notice) noticeRef.current?.focus();
+  }, [notice, savedCompletions]);
   const [selectedFilter, setSelectedFilter] = useState<'all' | 'pending' | 'confirmed' | 'closed'>(
     'all',
   );
   const pendingCount = bookings.filter((booking) => booking.status === 'pending').length;
-  const confirmedCount = bookings.filter((booking) => booking.status === 'confirmed').length;
-  const closedCount = bookings.filter(
-    (booking) => booking.status === 'refused' || booking.status === 'expired',
-  ).length;
+  const confirmedCount = bookings.filter((booking) => booking.status === 'confirmed' && !booking.completedAt).length;
+  const closedCount = bookings.length - pendingCount - confirmedCount;
   const visibleBookings = bookings.filter((booking) => {
     if (selectedFilter === 'all') return true;
-    if (selectedFilter === 'closed') return booking.status === 'refused' || booking.status === 'expired';
+    if (selectedFilter === 'closed') {
+      return booking.status === 'refused' || booking.status === 'expired' || !!booking.completedAt;
+    }
+    if (selectedFilter === 'confirmed') return booking.status === 'confirmed' && !booking.completedAt;
     return booking.status === selectedFilter;
   });
 
@@ -47,17 +63,20 @@ export function MyBookingsView({
           </p>
         </div>
 
+        {notice && <p className={shared.alertSuccess} role="status" ref={noticeRef} tabIndex={-1}>{notice}</p>}
         {bookings.length === 0 ? (
           <section className={`${shared.card} ${shared.stack}`}>
-            <h2 style={{ margin: 0 }}>Você ainda não enviou solicitações</h2>
-            <p className={shared.muted} style={{ margin: 0 }}>
-              Busque um profissional, escolha um horário disponível e envie seu pedido.
-            </p>
-            <div>
-              <Link href="/profissionais" className={shared.primaryBtn}>
-                Buscar profissionais
-              </Link>
-            </div>
+            {page > 1 ? <h2 style={{ margin: 0 }}>Não há pedidos nesta página</h2> : (
+              <>
+                <h2 style={{ margin: 0 }}>Você ainda não enviou solicitações</h2>
+                <p className={shared.muted} style={{ margin: 0 }}>
+                  Busque um profissional, escolha um horário disponível e envie seu pedido.
+                </p>
+                <div>
+                  <Link href="/profissionais" className={shared.primaryBtn}>Buscar profissionais</Link>
+                </div>
+              </>
+            )}
           </section>
         ) : (
           <section className={shared.stack} aria-label="Lista de solicitações">
@@ -105,7 +124,8 @@ export function MyBookingsView({
                 Não há pedidos neste grupo.
               </p>
             ) : visibleBookings.map((booking) => {
-              const meta = STATUS_META[booking.status];
+              const stage = getBookingStage(booking);
+              const meta = STATUS_META[stage];
               return (
                 <article key={booking.id} className={`${shared.card} ${shared.stack}`}>
                   <div className={shared.row} style={{ justifyContent: 'space-between' }}>
@@ -146,7 +166,7 @@ export function MyBookingsView({
                     </p>
                   )}
 
-                  {booking.status === 'confirmed' && booking.whatsappUrl && (
+                  {booking.status === 'confirmed' && stage !== 'completed' && (booking.whatsappUrl ? (
                     <div className={shared.stack} style={{ gap: 8 }}>
                       <p className={shared.muted} style={{ margin: 0 }}>
                         Horário confirmado! Combine valor, materiais e detalhes do atendimento
@@ -163,12 +183,27 @@ export function MyBookingsView({
                         </a>
                       </div>
                     </div>
+                  ) : (
+                    <p className={shared.muted} style={{ margin: 0 }}>
+                      Contato por WhatsApp indisponível para este pedido.
+                    </p>
+                  ))}
+                  {stage === 'awaiting_completion_confirmation' && (
+                    <BookingCompletionButton
+                      bookingId={booking.id}
+                      action="confirm"
+                      onSaved={(completion) => {
+                        setSavedCompletions((previous) => ({ ...previous, [booking.id]: completion }));
+                        setNotice('Serviço concluído. Você pode ver o pedido em Encerrados.');
+                      }}
+                    />
                   )}
                 </article>
               );
             })}
           </section>
         )}
+        <BookingPagination path="/meus-pedidos" page={page} hasNextPage={hasNextPage} />
       </main>
     </div>
   );
