@@ -280,18 +280,6 @@ export function AuthView({
                 : 'Criar conta e continuar'}
           </button>
         </form>
-
-        <section className={shared.card} style={{ marginTop: 20 }} aria-label="Ambiente de demonstração">
-          <div className={shared.row} style={{ marginBottom: 8 }}>
-            <span className={`${shared.badge} ${shared.badgeDemo}`}>Demonstração</span>
-            <strong>Acesso ao MVP</strong>
-          </div>
-          <p className={shared.muted} style={{ margin: 0 }}>
-            Crie sua conta de cliente ou profissional diretamente acima para testar o fluxo completo.
-            Para habilitar login nas contas demonstrativas semeadas, defina{' '}
-            <code>UMAMAO_DEMO_PASSWORD</code> no ambiente local.
-          </p>
-        </section>
       </main>
     </div>
   );
