@@ -138,6 +138,8 @@ test('end-to-end MVP journey: discovery -> pending request -> professional accep
 
   await page.getByRole('button', { name: 'Aceitar' }).first().click();
   await expect(page.getByText(/Solicitação confirmada/i)).toBeVisible();
+  const acceptedCard = page.locator('article').filter({ has: page.getByText('Confirmado', { exact: true }) });
+  const acceptedDate = (await acceptedCard.getByText(/\/03\/2027/).innerText()).split(' até ')[0];
 
   await page.getByRole('button', { name: 'Recusar' }).first().click();
   await expect(page.getByText('Solicitação recusada.')).toBeVisible();
@@ -154,6 +156,9 @@ test('end-to-end MVP journey: discovery -> pending request -> professional accep
       .getByText('1', { exact: true }),
   ).toBeVisible();
 
+  await page.reload();
+  await expect(acceptedCard.getByText('O cliente inicia a conversa pelo WhatsApp.')).toBeVisible();
+
   // 5. Customer returns to Meus pedidos: sees 1 Confirmed with WhatsApp link + 1 Refused without WhatsApp
   await page.getByRole('button', { name: 'Sair' }).click();
   await page.goto('/entrar');
@@ -167,6 +172,8 @@ test('end-to-end MVP journey: discovery -> pending request -> professional accep
   const waLink = page.getByRole('link', { name: 'Abrir WhatsApp para combinar detalhes' });
   await expect(waLink).toHaveCount(1);
   await expect(waLink).toHaveAttribute('href', /^https:\/\/wa\.me\/5511987654321\?text=/);
+  const draft = new URL((await waLink.getAttribute('href'))!).searchParams.get('text');
+  expect(draft).toContain(`Serviços elétricos para ${acceptedDate}`);
 
   await page.getByRole('button', { name: 'Confirmados (1)' }).click();
   await expect(page.getByText('Recusado', { exact: true })).toHaveCount(0);
