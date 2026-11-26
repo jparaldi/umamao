@@ -3,23 +3,33 @@ import { applySchema } from './schema';
 import { seedDemoData } from './seed';
 
 const globalForInit = globalThis as typeof globalThis & {
-  __umamaoInitializedDb?: WeakSet<DbClient>;
+  __umamaoInitPromises?: WeakMap<DbClient, Promise<void>>;
 };
 
-function getInitSet(): WeakSet<DbClient> {
-  if (!globalForInit.__umamaoInitializedDb) {
-    globalForInit.__umamaoInitializedDb = new WeakSet<DbClient>();
+function getInitMap(): WeakMap<DbClient, Promise<void>> {
+  if (!globalForInit.__umamaoInitPromises) {
+    globalForInit.__umamaoInitPromises = new WeakMap<DbClient, Promise<void>>();
   }
-  return globalForInit.__umamaoInitializedDb;
+  return globalForInit.__umamaoInitPromises;
 }
 
 export async function getDb(): Promise<DbClient> {
   const db = await getRawDb();
-  const initialized = getInitSet();
-  if (!initialized.has(db)) {
-    await applySchema(db);
-    await seedDemoData(db);
-    initialized.add(db);
+  const initMap = getInitMap();
+  let initPromise = initMap.get(db);
+  if (!initPromise) {
+    const pending = (async () => {
+      await applySchema(db);
+      await seedDemoData(db);
+    })().catch((error) => {
+      if (initMap.get(db) === pending) {
+        initMap.delete(db);
+      }
+      throw error;
+    });
+    initMap.set(db, pending);
+    initPromise = pending;
   }
+  await initPromise;
   return db;
 }

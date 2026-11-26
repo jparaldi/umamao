@@ -35,7 +35,8 @@ npm run dev
 ```
 
 Abra http://localhost:3000. Para produção local: `npm run build` e `npm start`.
-- **Banco de dados:** sem `DATABASE_URL`, o projeto utiliza PostgreSQL embarcado (`@electric-sql/pglite`) salvo em `.data/umamao-pg` e semeado com profissionais de demonstração rotulados (para habilitar login nas contas demonstrativas localmente, defina `UMAMAO_DEMO_PASSWORD` no `.env`). Para usar um servidor PostgreSQL externo, configure `POSTGRES_PASSWORD` e `DATABASE_URL` conforme `.env.example` e suba `docker compose up -d`.
+- **Banco de dados:** sem `DATABASE_URL` (nem `POSTGRES_URL`), o projeto utiliza PostgreSQL embarcado (`@electric-sql/pglite`) salvo em `.data/umamao-pg` e semeado com profissionais de demonstração rotulados (para habilitar login nas contas demonstrativas, defina `UMAMAO_DEMO_PASSWORD`). Para usar um servidor PostgreSQL externo localmente, configure `POSTGRES_PASSWORD` e `DATABASE_URL` conforme `.env.example` e suba `docker compose up -d`.
+- **Deploy na Vercel com Supabase (PostgreSQL):** o backend já está integrado no próprio Next.js (`src/app/api/*`). Na Vercel, o disco local é somente leitura e efêmero, então conecte um banco PostgreSQL gerenciado (ex.: **Supabase** pela integração oficial da Vercel, que injeta `POSTGRES_URL` automaticamente, ou configure `DATABASE_URL` manualmente usando a string do **Transaction Pooler**, porta `6543`, compatível com IPv4). Na primeira requisição, o schema PostgreSQL (com Row Level Security habilitado nas tabelas públicas) e os dados demonstrativos são criados automaticamente; valide em `/api/health`.
 - Veja [a especificação e plano do MVP](specs/003-mvp-marketplace-booking/plan.md) e [as verificações realizadas](specs/003-mvp-marketplace-booking/verification.md).
 - Veja a [especificação dos fluxos adicionais](specs/004-marketplace-workflow-expansion/spec.md) e o [roteiro para testar cada recurso](docs/WORKFLOW-EXPANSION-TESTING.md).
 

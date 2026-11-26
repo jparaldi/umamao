@@ -82,10 +82,20 @@ export function clearSessionCookie(response: NextResponse, request: Request): Ne
   return response;
 }
 
+export function sanitizeErrorMessage(error: unknown): string {
+  const redact = (value: string) => value.replace(/postgres(?:ql)?:\/\/\S+/gi, 'postgresql://[redacted]');
+  if (error instanceof Error) {
+    const code = 'code' in error && typeof error.code === 'string' ? ` (${error.code})` : '';
+    return `${error.name}${code}: ${redact(error.message)}`;
+  }
+  return redact(String(error));
+}
+
 export function handleRouteError(error: unknown): NextResponse {
   if (error instanceof AppError) {
     return NextResponse.json({ error: error.message }, { status: error.status });
   }
+  console.error('[umamao/api]', sanitizeErrorMessage(error));
   return NextResponse.json(
     { error: 'Ocorreu um erro interno ao processar sua solicitação.' },
     { status: 500 },

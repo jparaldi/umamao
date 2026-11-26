@@ -51,23 +51,46 @@ CREATE TABLE IF NOT EXISTS bookings (
   availability_slot_id UUID NOT NULL REFERENCES availability_slots(id) ON DELETE RESTRICT,
   category_id TEXT NOT NULL,
   notes TEXT NOT NULL DEFAULT '',
-  status TEXT NOT NULL CHECK (status IN ('pending', 'confirmed', 'refused', 'expired')),
+  status TEXT NOT NULL CHECK (status IN ('pending', 'confirmed', 'refused', 'expired', 'cancelled', 'completion_pending', 'completed')),
   decision_reason TEXT,
   decided_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-ALTER TABLE bookings DROP CONSTRAINT IF EXISTS bookings_status_check;
-ALTER TABLE bookings ADD CONSTRAINT bookings_status_check
-  CHECK (status IN ('pending', 'confirmed', 'refused', 'expired', 'cancelled', 'completion_pending', 'completed'));
-
 CREATE INDEX IF NOT EXISTS bookings_customer_created_idx ON bookings (customer_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS bookings_professional_created_idx ON bookings (professional_id, created_at DESC);
 
-DROP INDEX IF EXISTS bookings_one_confirmed_slot_idx;
-CREATE UNIQUE INDEX bookings_one_confirmed_slot_idx
-  ON bookings (availability_slot_id)
-  WHERE status IN ('confirmed', 'completion_pending', 'completed');
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+      FROM pg_constraint c
+      JOIN pg_class t ON t.oid = c.conrelid
+      JOIN pg_namespace n ON n.oid = t.relnamespace
+     WHERE n.nspname = current_schema()
+       AND t.relname = 'bookings'
+       AND c.conname = 'bookings_status_check'
+       AND pg_get_constraintdef(c.oid) LIKE '%completion_pending%'
+  ) THEN
+    ALTER TABLE bookings DROP CONSTRAINT IF EXISTS bookings_status_check;
+    ALTER TABLE bookings ADD CONSTRAINT bookings_status_check
+      CHECK (status IN ('pending', 'confirmed', 'refused', 'expired', 'cancelled', 'completion_pending', 'completed'));
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+      FROM pg_indexes
+     WHERE schemaname = current_schema()
+       AND tablename = 'bookings'
+       AND indexname = 'bookings_one_confirmed_slot_idx'
+       AND indexdef LIKE '%completion_pending%'
+  ) THEN
+    DROP INDEX IF EXISTS bookings_one_confirmed_slot_idx;
+    CREATE UNIQUE INDEX bookings_one_confirmed_slot_idx
+      ON bookings (availability_slot_id)
+      WHERE status IN ('confirmed', 'completion_pending', 'completed');
+  END IF;
+END $$;
 
 CREATE TABLE IF NOT EXISTS booking_change_requests (
   id UUID PRIMARY KEY,
@@ -156,6 +179,38 @@ CREATE INDEX IF NOT EXISTS in_app_notifications_recipient_created_idx
 CREATE INDEX IF NOT EXISTS in_app_notifications_unread_idx
   ON in_app_notifications (recipient_id, created_at DESC)
   WHERE is_read = FALSE;
+
+-- Lock down direct PostgREST access (e.g. Supabase anon/authenticated roles) while
+-- preserving full server-side access for the PostgreSQL table owner role.
+DO $$
+DECLARE
+  tbl TEXT;
+BEGIN
+  FOREACH tbl IN ARRAY ARRAY[
+    'users',
+    'sessions',
+    'professional_profiles',
+    'availability_slots',
+    'bookings',
+    'booking_change_requests',
+    'booking_reviews',
+    'favorite_professionals',
+    'custom_service_requests',
+    'in_app_notifications'
+  ]
+  LOOP
+    IF EXISTS (
+      SELECT 1
+        FROM pg_class c
+        JOIN pg_namespace n ON n.oid = c.relnamespace
+       WHERE n.nspname = current_schema()
+         AND c.relname = tbl
+         AND NOT c.relrowsecurity
+    ) THEN
+      EXECUTE format('ALTER TABLE %I.%I ENABLE ROW LEVEL SECURITY', current_schema(), tbl);
+    END IF;
+  END LOOP;
+END $$;
 `;
 
 export async function applySchema(db: DbClient): Promise<void> {
