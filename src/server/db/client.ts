@@ -8,6 +8,7 @@ export interface QueryResultRow {
 }
 
 export interface DbQueryRunner {
+  exec(sql: string): Promise<void>;
   query<T extends QueryResultRow = QueryResultRow>(
     sql: string,
     params?: unknown[],
@@ -15,7 +16,6 @@ export interface DbQueryRunner {
 }
 
 export interface DbClient extends DbQueryRunner {
-  exec(sql: string): Promise<void>;
   transaction<T>(fn: (tx: DbQueryRunner) => Promise<T>): Promise<T>;
   close(): Promise<void>;
 }
@@ -34,6 +34,9 @@ function wrapPgPool(pool: Pool): DbClient {
       try {
         await client.query('BEGIN');
         const tx: DbQueryRunner = {
+          async exec(sql) {
+            await client.query(sql);
+          },
           async query<R extends QueryResultRow = QueryResultRow>(sql: string, params?: unknown[]) {
             const result = await client.query<R>(sql, params);
             return { rows: result.rows, rowCount: result.rowCount ?? result.rows.length };
@@ -67,6 +70,9 @@ function wrapPGlite(pgLite: PGlite): DbClient {
     async transaction<T>(fn: (tx: DbQueryRunner) => Promise<T>): Promise<T> {
       return pgLite.transaction(async (rawTx) => {
         const tx: DbQueryRunner = {
+          async exec(sql) {
+            await rawTx.exec(sql);
+          },
           async query<R extends QueryResultRow = QueryResultRow>(sql: string, params?: unknown[]) {
             const result = await rawTx.query<R>(sql, params);
             return { rows: result.rows, rowCount: result.affectedRows ?? result.rows.length };
@@ -87,11 +93,14 @@ export async function createMemoryDb(): Promise<DbClient> {
   return wrapPGlite(pgLite);
 }
 
+export function createPostgresDb(connectionString: string): DbClient {
+  return wrapPgPool(new Pool({ connectionString }));
+}
+
 export async function createFileOrRemoteDb(): Promise<DbClient> {
   const databaseUrl = process.env.DATABASE_URL?.trim();
   if (databaseUrl) {
-    const pool = new Pool({ connectionString: databaseUrl });
-    return wrapPgPool(pool);
+    return createPostgresDb(databaseUrl);
   }
 
   const dataDir = process.env.UMAMAO_PG_DIR?.trim() || path.join(process.cwd(), '.data', 'umamao-pg');

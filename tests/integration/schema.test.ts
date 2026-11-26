@@ -2,6 +2,34 @@ import { randomUUID } from 'node:crypto';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createMemoryDb, type DbClient } from '../../src/server/db/client';
 import { applySchema } from '../../src/server/db/schema';
+import { postgresTestUrl, withPostgresConnections } from './postgres-fixture';
+
+async function createLegacyBooking(db: DbClient) {
+  await applySchema(db);
+  await db.exec(`
+    ALTER TABLE bookings DROP COLUMN IF EXISTS completed_at;
+    ALTER TABLE bookings DROP COLUMN IF EXISTS completion_reported_at;
+  `);
+  const [customer, professional, slot, booking] = Array.from({ length: 4 }, () => randomUUID());
+  await db.query(`
+    INSERT INTO users (id, name, email, password_hash, role) VALUES
+      ($1, 'Legado', 'legacy@test.com', 'hash', 'customer'),
+      ($2, 'Pro', 'legacy-pro@test.com', 'hash', 'professional')
+  `, [customer, professional]);
+  await db.query(`
+    INSERT INTO professional_profiles (user_id, bio, service_region, phone_whatsapp, categories)
+    VALUES ($1, 'Limpeza residencial', 'SP', '11999998888', ARRAY['cleaning'])
+  `, [professional]);
+  await db.query(`
+    INSERT INTO availability_slots (id, professional_id, starts_at, ends_at)
+    VALUES ($1, $2, '2020-01-01T10:00:00Z', '2020-01-01T11:00:00Z')
+  `, [slot, professional]);
+  await db.query(`
+    INSERT INTO bookings (id, customer_id, professional_id, availability_slot_id, category_id, status, decided_at)
+    VALUES ($1, $2, $3, $4, 'cleaning', 'confirmed', '2020-01-01T09:00:00Z')
+  `, [booking, customer, professional, slot]);
+  return { booking, slot };
+}
 
 describe('server/db/schema (real PostgreSQL)', () => {
   let db: DbClient | undefined;
@@ -90,4 +118,59 @@ describe('server/db/schema (real PostgreSQL)', () => {
       ),
     ).rejects.toThrow(/check/i);
   });
+
+  it('upgrades a legacy booking and enforces both completion milestones', async () => {
+    db = await createMemoryDb();
+    const { booking, slot } = await createLegacyBooking(db);
+
+    await applySchema(db);
+    await applySchema(db);
+    const result = await db.query('SELECT * FROM bookings WHERE id = $1', [booking]);
+    expect(result.rows[0]).toMatchObject({
+      status: 'confirmed',
+      availability_slot_id: slot,
+      decided_at: new Date('2020-01-01T09:00:00Z'),
+      completion_reported_at: null,
+      completed_at: null,
+    });
+    await expect(db.query('UPDATE bookings SET completed_at = NOW() WHERE id = $1', [booking])).rejects.toThrow(/check/i);
+    await expect(db.query("UPDATE bookings SET status = 'refused', completion_reported_at = NOW() WHERE id = $1", [booking]))
+      .rejects.toThrow(/check/i);
+    await expect(db.query(`
+      UPDATE bookings SET completion_reported_at = '2020-01-01T12:00:00Z', completed_at = '2020-01-01T11:00:00Z'
+      WHERE id = $1
+    `, [booking])).rejects.toThrow(/check/i);
+  });
+
+  it.skipIf(!postgresTestUrl).each(['empty', 'legacy'])(
+    'initializes an %s schema concurrently from two PostgreSQL connections',
+    async (kind) => {
+      await withPostgresConnections(async (first, second) => {
+        const legacy = kind === 'legacy' ? await createLegacyBooking(first) : undefined;
+        await Promise.all([applySchema(first), applySchema(second)]);
+        const constraints = await second.query(`
+          SELECT conname FROM pg_constraint
+           WHERE conrelid = 'bookings'::regclass
+             AND conname IN ('bookings_report_requires_acceptance', 'bookings_completion_requires_report')
+           ORDER BY conname
+        `);
+        expect(constraints.rows).toEqual([
+          { conname: 'bookings_completion_requires_report' },
+          { conname: 'bookings_report_requires_acceptance' },
+        ]);
+        if (legacy) {
+          const { rows } = await second.query(
+            'SELECT status, availability_slot_id, completion_reported_at, completed_at FROM bookings WHERE id = $1',
+            [legacy.booking],
+          );
+          expect(rows).toEqual([{
+            status: 'confirmed',
+            availability_slot_id: legacy.slot,
+            completion_reported_at: null,
+            completed_at: null,
+          }]);
+        }
+      });
+    },
+  );
 });
