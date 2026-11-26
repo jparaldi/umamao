@@ -33,6 +33,10 @@ describe('WhatsApp & Categories Domain', () => {
     expect(() => normalizePhone('12345')).toThrow('Telefone inválido');
   });
 
+  it('rejects a full-length international number outside the supported Brazilian format', () => {
+    expect(() => normalizePhone('441234567890')).toThrow('Telefone inválido');
+  });
+
   it('should build pre-filled WhatsApp URL when booking is confirmed', () => {
     const url = buildWhatsAppBookingUrl({
       professionalPhone: '(31) 99999-1111',

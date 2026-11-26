@@ -8,13 +8,14 @@ export interface WhatsAppBookingInput {
   status: 'pending' | 'confirmed' | 'rejected' | 'completed' | 'cancelled';
 }
 
+export class InvalidWhatsAppPhoneError extends Error {}
+
 // Mantem apenas digitos e garante DDI 55 (Brasil)
 export function normalizePhone(phone: string): string {
   const digits = phone.replace(/\D/g, '');
-  if (digits.length < 10 || digits.length > 13) {
-    throw new Error('Telefone inválido');
-  }
-  return digits.startsWith('55') && digits.length >= 12 ? digits : `55${digits}`;
+  if (digits.length === 10 || digits.length === 11) return `55${digits}`;
+  if (digits.startsWith('55') && (digits.length === 12 || digits.length === 13)) return digits;
+  throw new InvalidWhatsAppPhoneError('Telefone inválido');
 }
 
 // Gera link wa.me apenas para agendamentos confirmados

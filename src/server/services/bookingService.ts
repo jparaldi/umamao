@@ -1,20 +1,24 @@
 import { randomUUID } from 'node:crypto';
 import {
   BOOKING_PENDING_EXPIRY_HOURS,
+  BOOKING_PAGE_SIZE,
+  canReportCompletion,
   canTransitionBookingStatus,
   formatBookingDateTimeBr,
   isBookingExpired,
   validateBookingNotes,
+  type BookingCompletion,
+  type BookingCompletionAction,
   type BookingStatus,
 } from '../../domain/booking';
 import { findCategoryById } from '../../domain/categories';
-import { buildWhatsAppBookingUrl } from '../../domain/whatsapp';
+import { buildWhatsAppBookingUrl, InvalidWhatsAppPhoneError } from '../../domain/whatsapp';
 import type { AuthenticatedUser } from '../auth/session';
 import type { DbClient, DbQueryRunner } from '../db/client';
 import { AppError, isPgUniqueViolation } from './errors';
 import { createInAppNotification } from './notificationService';
 
-export interface CustomerBookingItem {
+export interface CustomerBookingItem extends BookingCompletion {
   id: string;
   professionalId: string;
   professionalName: string;
@@ -40,7 +44,7 @@ export interface CustomerBookingItem {
   reviewSubmitted?: boolean;
 }
 
-export interface ProfessionalBookingItem {
+export interface ProfessionalBookingItem extends BookingCompletion {
   id: string;
   customerId: string;
   customerName: string;
@@ -54,11 +58,24 @@ export interface ProfessionalBookingItem {
   decisionReason: string | null;
   createdAt: string;
   decidedAt: string | null;
+  canReportCompletion: boolean;
   pendingChangeRequest?: {
     id: string;
     type: 'cancel' | 'reschedule';
     targetSlotId: string | null;
   } | null;
+}
+
+type CompletionColumns = {
+  completion_reported_at: Date | string | null;
+  completed_at: Date | string | null;
+};
+
+function bookingCompletion(row: CompletionColumns): BookingCompletion {
+  return {
+    completionReportedAt: row.completion_reported_at === null ? null : new Date(row.completion_reported_at).toISOString(),
+    completedAt: row.completed_at === null ? null : new Date(row.completed_at).toISOString(),
+  };
 }
 
 async function expireStalePendingBookings(runner: DbQueryRunner, now: Date): Promise<void> {
@@ -315,10 +332,101 @@ export async function decideBooking(
   }
 }
 
+export async function saveBookingCompletion(
+  db: DbClient,
+  user: AuthenticatedUser,
+  id: string,
+  action: BookingCompletionAction,
+  clock: () => Date = () => new Date(),
+): Promise<BookingCompletion & { id: string }> {
+  const isReport = action === 'report';
+  if (user.role !== (isReport ? 'professional' : 'customer')) {
+    throw new AppError(403, 'Sua conta não pode realizar esta ação.');
+  }
+
+  return db.transaction(async (tx) => {
+    await tx.query('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
+    const ownerColumn = isReport ? 'b.professional_id' : 'b.customer_id';
+    const { rows: [booking] } = await tx.query<CompletionColumns & {
+      status: BookingStatus;
+      customer_id: string;
+      professional_id: string;
+      ends_at: Date | string;
+    }>(
+      `SELECT b.status, b.customer_id, b.professional_id, b.completion_reported_at, b.completed_at, s.ends_at
+         FROM bookings b
+         JOIN availability_slots s ON s.id = b.availability_slot_id
+        WHERE b.id = $1 AND ${ownerColumn} = $2
+        FOR UPDATE OF b`,
+      [id, user.id],
+    );
+    if (!booking) throw new AppError(404, 'Solicitação não encontrada.');
+    if (
+      booking.status !== 'confirmed' &&
+      booking.status !== 'completion_pending' &&
+      booking.status !== 'completed'
+    ) {
+      throw new AppError(409, 'Este agendamento não está confirmado.');
+    }
+    const completion = bookingCompletion(booking);
+    if (
+      isReport
+        ? completion.completionReportedAt || booking.status === 'completion_pending' || booking.status === 'completed'
+        : completion.completedAt || booking.status === 'completed'
+    ) {
+      return { id, ...completion };
+    }
+    const now = clock();
+    if (isReport && !canReportCompletion({ ...completion, status: booking.status, endsAt: booking.ends_at }, now)) {
+      throw new AppError(409, 'Você pode informar a conclusão após o término do horário agendado.');
+    }
+    if (!isReport && !completion.completionReportedAt && booking.status !== 'completion_pending') {
+      throw new AppError(409, 'Aguarde o profissional informar que o serviço foi realizado.');
+    }
+    // Keep the recorded milestones ordered if the server clock moves backward.
+    const reportedAt = completion.completionReportedAt;
+    const savedAt = reportedAt && now < new Date(reportedAt) ? reportedAt : now.toISOString();
+    let updated: CompletionColumns;
+    if (isReport) {
+      const res = await tx.query<CompletionColumns>(
+        `UPDATE bookings SET completion_reported_at = $1 WHERE id = $2 RETURNING completion_reported_at, completed_at`,
+        [savedAt, id],
+      );
+      updated = res.rows[0]!;
+      await createInAppNotification(tx, {
+        recipientId: booking.customer_id,
+        title: 'Confirme a conclusão do atendimento',
+        message: 'O profissional informou que o atendimento foi concluído.',
+        href: '/meus-pedidos',
+      }, now);
+    } else {
+      const nextStatus = booking.status === 'completion_pending' ? 'completed' : booking.status;
+      const res = await tx.query<CompletionColumns>(
+        `UPDATE bookings
+            SET status = $3,
+                completion_reported_at = COALESCE(completion_reported_at, $1),
+                completed_at = $1
+          WHERE id = $2
+          RETURNING completion_reported_at, completed_at`,
+        [savedAt, id, nextStatus],
+      );
+      updated = res.rows[0]!;
+      await createInAppNotification(tx, {
+        recipientId: booking.professional_id,
+        title: 'Atendimento concluído',
+        message: 'O cliente confirmou a conclusão do atendimento.',
+        href: '/painel',
+      }, now);
+    }
+    return { id, ...bookingCompletion(updated) };
+  });
+}
+
 export async function listCustomerBookings(
   db: DbClient,
   user: AuthenticatedUser,
   now: Date = new Date(),
+  page?: number,
 ): Promise<CustomerBookingItem[]> {
   if (user.role !== 'customer') {
     throw new AppError(403, 'Apenas clientes podem consultar Meus pedidos.');
@@ -346,7 +454,7 @@ export async function listCustomerBookings(
     pending_change_type: 'cancel' | 'reschedule' | null;
     pending_change_slot_id: string | null;
     has_review: boolean;
-  }>(
+  } & CompletionColumns>(
     `SELECT
        b.id,
        b.professional_id,
@@ -363,6 +471,8 @@ export async function listCustomerBookings(
        b.decision_reason,
        b.created_at,
        b.decided_at,
+       b.completion_reported_at,
+       b.completed_at,
        change.id AS pending_change_id,
        change.request_type AS pending_change_type,
        change.proposed_slot_id AS pending_change_slot_id,
@@ -379,9 +489,13 @@ export async function listCustomerBookings(
         LIMIT 1
      ) change ON TRUE
      WHERE b.customer_id = $1
-     ORDER BY b.created_at DESC
-     LIMIT 50`,
-    [user.id],
+     ORDER BY b.created_at DESC, b.id DESC
+     LIMIT $2 OFFSET $3`,
+    [
+      user.id,
+      page === undefined ? BOOKING_PAGE_SIZE : BOOKING_PAGE_SIZE + 1,
+      ((page ?? 1) - 1) * BOOKING_PAGE_SIZE,
+    ],
   );
 
   const professionalIds = [...new Set(result.rows.map((row) => row.professional_id))];
@@ -427,16 +541,20 @@ export async function listCustomerBookings(
   return result.rows.map((row) => {
     const categoryName = findCategoryById(row.category_id)?.name ?? row.category_id;
     const startsAtIso = new Date(row.starts_at).toISOString();
-    const whatsappUrl =
-      (row.status === 'confirmed' || row.status === 'completion_pending' || row.status === 'completed')
-        ? buildWhatsAppBookingUrl({
-            professionalPhone: row.phone_whatsapp,
-            professionalName: row.professional_name,
-            serviceName: categoryName,
-            scheduledDate: formatBookingDateTimeBr(startsAtIso),
-            status: 'confirmed',
-          })
-        : null;
+    let whatsappUrl: string | null = null;
+    if ((row.status === 'confirmed' || row.status === 'completion_pending') && row.completed_at === null) {
+      try {
+        whatsappUrl = buildWhatsAppBookingUrl({
+          professionalPhone: row.phone_whatsapp,
+          professionalName: row.professional_name,
+          serviceName: categoryName,
+          scheduledDate: formatBookingDateTimeBr(startsAtIso),
+          status: 'confirmed',
+        });
+      } catch (error) {
+        if (!(error instanceof InvalidWhatsAppPhoneError)) throw error;
+      }
+    }
 
     return {
       id: row.id,
@@ -454,6 +572,7 @@ export async function listCustomerBookings(
       decisionReason: row.decision_reason,
       createdAt: new Date(row.created_at).toISOString(),
       decidedAt: row.decided_at ? new Date(row.decided_at).toISOString() : null,
+      ...bookingCompletion(row),
       whatsappUrl,
       pendingChangeRequest:
         row.pending_change_id && row.pending_change_type
@@ -473,6 +592,7 @@ export async function listProfessionalBookings(
   db: DbClient,
   user: AuthenticatedUser,
   now: Date = new Date(),
+  page?: number,
 ): Promise<ProfessionalBookingItem[]> {
   if (user.role !== 'professional') {
     throw new AppError(403, 'Apenas profissionais podem acessar solicitações recebidas.');
@@ -496,7 +616,7 @@ export async function listProfessionalBookings(
     pending_change_id: string | null;
     pending_change_type: 'cancel' | 'reschedule' | null;
     pending_change_slot_id: string | null;
-  }>(
+  } & CompletionColumns>(
     `SELECT
        b.id,
        b.customer_id,
@@ -510,6 +630,8 @@ export async function listProfessionalBookings(
        b.decision_reason,
        b.created_at,
        b.decided_at,
+       b.completion_reported_at,
+       b.completed_at,
        change.id AS pending_change_id,
        change.request_type AS pending_change_type,
        change.proposed_slot_id AS pending_change_slot_id
@@ -524,32 +646,41 @@ export async function listProfessionalBookings(
         LIMIT 1
      ) change ON TRUE
      WHERE b.professional_id = $1
-     ORDER BY (b.status = 'pending') DESC, (change.id IS NOT NULL) DESC, b.created_at DESC
-     LIMIT 50`,
-    [user.id],
+     ORDER BY (b.status = 'pending') DESC, (change.id IS NOT NULL) DESC, b.created_at DESC, b.id DESC
+     LIMIT $2 OFFSET $3`,
+    [
+      user.id,
+      page === undefined ? BOOKING_PAGE_SIZE : BOOKING_PAGE_SIZE + 1,
+      ((page ?? 1) - 1) * BOOKING_PAGE_SIZE,
+    ],
   );
 
-  return result.rows.map((row) => ({
-    id: row.id,
-    customerId: row.customer_id,
-    customerName: row.customer_name,
-    categoryId: row.category_id,
-    categoryName: findCategoryById(row.category_id)?.name ?? row.category_id,
-    slotId: row.slot_id,
-    startsAt: new Date(row.starts_at).toISOString(),
-    endsAt: new Date(row.ends_at).toISOString(),
-    notes: row.notes,
-    status: row.status,
-    decisionReason: row.decision_reason,
-    createdAt: new Date(row.created_at).toISOString(),
-    decidedAt: row.decided_at ? new Date(row.decided_at).toISOString() : null,
-    pendingChangeRequest:
-      row.pending_change_id && row.pending_change_type
-        ? {
-            id: row.pending_change_id,
-            type: row.pending_change_type,
-            targetSlotId: row.pending_change_slot_id,
-          }
-        : null,
-  }));
+  return result.rows.map((row) => {
+    const completion = bookingCompletion(row);
+    return {
+      id: row.id,
+      customerId: row.customer_id,
+      customerName: row.customer_name,
+      categoryId: row.category_id,
+      categoryName: findCategoryById(row.category_id)?.name ?? row.category_id,
+      slotId: row.slot_id,
+      startsAt: new Date(row.starts_at).toISOString(),
+      endsAt: new Date(row.ends_at).toISOString(),
+      notes: row.notes,
+      status: row.status,
+      decisionReason: row.decision_reason,
+      createdAt: new Date(row.created_at).toISOString(),
+      decidedAt: row.decided_at ? new Date(row.decided_at).toISOString() : null,
+      ...completion,
+      canReportCompletion: canReportCompletion({ ...completion, status: row.status, endsAt: row.ends_at }, now),
+      pendingChangeRequest:
+        row.pending_change_id && row.pending_change_type
+          ? {
+              id: row.pending_change_id,
+              type: row.pending_change_type,
+              targetSlotId: row.pending_change_slot_id,
+            }
+          : null,
+    };
+  });
 }

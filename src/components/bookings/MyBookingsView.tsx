@@ -1,34 +1,58 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { formatBookingDateTimeBr, type BookingStatus } from '../../domain/booking';
+import {
+  formatBookingDateTimeBr,
+  getBookingStage,
+  type BookingCompletion,
+  type BookingStage,
+} from '../../domain/booking';
 import type { CustomerBookingItem } from '../../server/services/bookingService';
 import type { CustomServiceRequestItem } from '../../server/services/customServiceRequestService';
 import { SiteHeader, type HeaderUser } from '../layout/SiteHeader';
 import shared from '../shared/page.module.css';
+import { BookingCompletionButton } from './BookingCompletionButton';
+import { BookingPagination } from './BookingPagination';
 
-const STATUS_META: Record<BookingStatus, { label: string; badgeClass: string }> = {
+const STATUS_META: Record<BookingStage, { label: string; badgeClass: string }> = {
   pending: { label: 'Pendente', badgeClass: shared.badgePending },
   confirmed: { label: 'Confirmado', badgeClass: shared.badgeConfirmed },
   refused: { label: 'Recusado', badgeClass: shared.badgeRefused },
   expired: { label: 'Expirado', badgeClass: shared.badgeExpired },
   cancelled: { label: 'Cancelado', badgeClass: shared.badgeRefused },
-  completion_pending: { label: 'Aguardando conclusão', badgeClass: shared.badgePending },
+  awaiting_completion_confirmation: { label: 'Aguardando confirmação da conclusão', badgeClass: shared.badgePending },
   completed: { label: 'Concluído', badgeClass: shared.badgeConfirmed },
 };
 
 export function MyBookingsView({
   user,
-  bookings,
+  bookings: initialBookings,
   customRequests = [],
+  page = 1,
+  hasNextPage = false,
 }: {
   user: HeaderUser;
   bookings: CustomerBookingItem[];
   customRequests?: CustomServiceRequestItem[];
+  page?: number;
+  hasNextPage?: boolean;
 }) {
   const router = useRouter();
+  const [savedCompletions, setSavedCompletions] = useState<Record<string, BookingCompletion>>({});
+  const [submittedReviews, setSubmittedReviews] = useState<Record<string, boolean>>({});
+  const [notice, setNotice] = useState('');
+  const noticeRef = useRef<HTMLParagraphElement>(null);
+  const bookings = initialBookings.map((booking) => ({
+    ...booking,
+    ...savedCompletions[booking.id],
+    reviewSubmitted: booking.reviewSubmitted || Boolean(submittedReviews[booking.id]),
+  }));
+  useEffect(() => {
+    if (notice) noticeRef.current?.focus();
+  }, [notice, savedCompletions]);
+
   const [actionFeedback, setActionFeedback] = useState<{
     bookingId: string;
     kind: 'error' | 'success';
@@ -39,26 +63,22 @@ export function MyBookingsView({
   const [selectedFilter, setSelectedFilter] = useState<'all' | 'pending' | 'confirmed' | 'closed'>(
     'all',
   );
-  const pendingCount = bookings.filter((booking) => booking.status === 'pending').length;
-  const confirmedCount = bookings.filter(
-    (booking) => booking.status === 'confirmed' || booking.status === 'completion_pending',
-  ).length;
-  const closedCount = bookings.filter(
-    (booking) =>
-      booking.status === 'refused' ||
-      booking.status === 'expired' ||
-      booking.status === 'cancelled' ||
-      booking.status === 'completed',
-  ).length;
+  const pendingCount = bookings.filter((booking) => getBookingStage(booking) === 'pending').length;
+  const confirmedCount = bookings.filter((booking) => {
+    const stage = getBookingStage(booking);
+    return stage === 'confirmed' || stage === 'awaiting_completion_confirmation';
+  }).length;
+  const closedCount = bookings.length - pendingCount - confirmedCount;
   const visibleBookings = bookings.filter((booking) => {
+    const stage = getBookingStage(booking);
     if (selectedFilter === 'all') return true;
     if (selectedFilter === 'closed') {
-      return ['refused', 'expired', 'cancelled', 'completed'].includes(booking.status);
+      return stage === 'refused' || stage === 'expired' || stage === 'cancelled' || stage === 'completed';
     }
     if (selectedFilter === 'confirmed') {
-      return booking.status === 'confirmed' || booking.status === 'completion_pending';
+      return stage === 'confirmed' || stage === 'awaiting_completion_confirmation';
     }
-    return booking.status === selectedFilter;
+    return stage === selectedFilter;
   });
 
   async function submitChangeRequest(
@@ -98,25 +118,6 @@ export function MyBookingsView({
     }
   }
 
-  async function confirmCompletion(bookingId: string) {
-    setActionFeedback(null);
-    setBusyBookingId(bookingId);
-    try {
-      const res = await fetch(`/api/bookings/${bookingId}/completion/confirm`, { method: 'POST' });
-      const data = (await res.json()) as { booking?: { status: string }; error?: string };
-      if (!res.ok || !data.booking) {
-        setActionFeedback({ bookingId, kind: 'error', text: data.error ?? 'Não foi possível confirmar a conclusão.' });
-        return;
-      }
-      setActionFeedback({ bookingId, kind: 'success', text: 'Atendimento concluído. Agora você pode avaliar o profissional.' });
-      router.refresh();
-    } catch {
-      setActionFeedback({ bookingId, kind: 'error', text: 'Erro de conexão ao confirmar a conclusão.' });
-    } finally {
-      setBusyBookingId(null);
-    }
-  }
-
   async function submitReview(event: FormEvent<HTMLFormElement>, bookingId: string) {
     event.preventDefault();
     setActionFeedback(null);
@@ -136,6 +137,7 @@ export function MyBookingsView({
         setActionFeedback({ bookingId, kind: 'error', text: data.error ?? 'Não foi possível enviar a avaliação.' });
         return;
       }
+      setSubmittedReviews((current) => ({ ...current, [bookingId]: true }));
       setActionFeedback({ bookingId, kind: 'success', text: 'Avaliação enviada. Obrigado pelo retorno!' });
       router.refresh();
     } catch {
@@ -157,18 +159,23 @@ export function MyBookingsView({
           </p>
         </div>
 
-        {bookings.length === 0 && customRequests.length === 0 ? (
-          <section className={`${shared.card} ${shared.stack}`}>
-            <h2 style={{ margin: 0 }}>Você ainda não enviou solicitações</h2>
-            <p className={shared.muted} style={{ margin: 0 }}>
-              Busque um profissional, escolha um horário disponível e envie seu pedido.
-            </p>
-            <div>
-              <Link href="/profissionais" className={shared.primaryBtn}>
-                Buscar profissionais
-              </Link>
-            </div>
-          </section>
+        {notice && <p className={shared.alertSuccess} role="status" ref={noticeRef} tabIndex={-1}>{notice}</p>}
+        {bookings.length === 0 ? (
+          page > 1 || customRequests.length === 0 ? (
+            <section className={`${shared.card} ${shared.stack}`}>
+              {page > 1 ? <h2 style={{ margin: 0 }}>Não há pedidos nesta página</h2> : (
+                <>
+                  <h2 style={{ margin: 0 }}>Você ainda não enviou solicitações</h2>
+                  <p className={shared.muted} style={{ margin: 0 }}>
+                    Busque um profissional, escolha um horário disponível e envie seu pedido.
+                  </p>
+                  <div>
+                    <Link href="/profissionais" className={shared.primaryBtn}>Buscar profissionais</Link>
+                  </div>
+                </>
+              )}
+            </section>
+          ) : null
         ) : (
           <section className={shared.stack} aria-label="Lista de solicitações">
             <div className={shared.row} role="group" aria-label="Filtrar pedidos">
@@ -215,7 +222,8 @@ export function MyBookingsView({
                 Não há pedidos neste grupo.
               </p>
             ) : visibleBookings.map((booking) => {
-              const meta = STATUS_META[booking.status];
+              const stage = getBookingStage(booking);
+              const meta = STATUS_META[stage];
               return (
                 <article key={booking.id} className={`${shared.card} ${shared.stack}`}>
                   <div className={shared.row} style={{ justifyContent: 'space-between' }}>
@@ -256,7 +264,7 @@ export function MyBookingsView({
                     </p>
                   )}
 
-                  {booking.whatsappUrl && (
+                  {(booking.status === 'confirmed' || booking.status === 'completion_pending') && stage !== 'completed' && (booking.whatsappUrl ? (
                     <div className={shared.stack} style={{ gap: 8 }}>
                       <p className={shared.muted} style={{ margin: 0 }}>
                         Horário confirmado! Combine valor, materiais e detalhes do atendimento
@@ -273,7 +281,11 @@ export function MyBookingsView({
                         </a>
                       </div>
                     </div>
-                  )}
+                  ) : (
+                    <p className={shared.muted} style={{ margin: 0 }}>
+                      Contato por WhatsApp indisponível para este pedido.
+                    </p>
+                  ))}
 
                   {booking.pendingChangeRequest && (
                     <p className={shared.muted} role="status" style={{ margin: 0 }}>
@@ -291,7 +303,7 @@ export function MyBookingsView({
                     </p>
                   )}
 
-                  {booking.status === 'confirmed' &&
+                  {stage === 'confirmed' &&
                     new Date(booking.startsAt).getTime() > Date.now() &&
                     !booking.pendingChangeRequest && (
                       <div className={shared.stack}>
@@ -341,18 +353,18 @@ export function MyBookingsView({
                       </div>
                     )}
 
-                  {booking.status === 'completion_pending' && (
-                    <button
-                      type="button"
-                      className={shared.primaryBtn}
-                      disabled={busyBookingId === booking.id}
-                      onClick={() => confirmCompletion(booking.id)}
-                    >
-                      Confirmar conclusão
-                    </button>
+                  {stage === 'awaiting_completion_confirmation' && (
+                    <BookingCompletionButton
+                      bookingId={booking.id}
+                      action="confirm"
+                      onSaved={(completion) => {
+                        setSavedCompletions((previous) => ({ ...previous, [booking.id]: completion }));
+                        setNotice('Serviço concluído. Você pode ver o pedido em Encerrados.');
+                      }}
+                    />
                   )}
 
-                  {booking.status === 'completed' && !booking.reviewSubmitted && (
+                  {stage === 'completed' && !booking.reviewSubmitted && (
                     <form className={shared.stack} onSubmit={(event) => submitReview(event, booking.id)}>
                       <label className={shared.field} htmlFor={`review-rating-${booking.id}`}>
                         Sua avaliação
@@ -371,7 +383,7 @@ export function MyBookingsView({
                       </button>
                     </form>
                   )}
-                  {booking.status === 'completed' && booking.reviewSubmitted && (
+                  {stage === 'completed' && booking.reviewSubmitted && (
                     <p className={shared.muted} style={{ margin: 0 }}>Você já avaliou este atendimento.</p>
                   )}
                 </article>
@@ -379,6 +391,7 @@ export function MyBookingsView({
             })}
           </section>
         )}
+        <BookingPagination path="/meus-pedidos" page={page} hasNextPage={hasNextPage} />
 
         {customRequests.length > 0 && (
           <section className={`${shared.stack}`} aria-labelledby="meus-personalizados" style={{ marginTop: 28 }}>

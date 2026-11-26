@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { formatBookingDateTimeBr, type BookingStatus } from '../../domain/booking';
+import { formatBookingDateTimeBr, getBookingStage, type BookingStage } from '../../domain/booking';
 import type { ProfessionalSlotItem } from '../../server/services/availabilityService';
 import type { ProfessionalBookingItem } from '../../server/services/bookingService';
 import type { ProfessionalDashboardSummary } from '../../server/services/professionalDashboardService';
@@ -11,14 +11,16 @@ import type { CustomServiceRequestItem } from '../../server/services/customServi
 import { SiteHeader, type HeaderUser } from '../layout/SiteHeader';
 import { INITIAL_CATEGORIES } from '../../domain/categories';
 import shared from '../shared/page.module.css';
+import { BookingCompletionButton } from '../bookings/BookingCompletionButton';
+import { BookingPagination } from '../bookings/BookingPagination';
 
-const STATUS_META: Record<BookingStatus, { label: string; badgeClass: string }> = {
+const STATUS_META: Record<BookingStage, { label: string; badgeClass: string }> = {
   pending: { label: 'Pendente', badgeClass: shared.badgePending },
   confirmed: { label: 'Confirmado', badgeClass: shared.badgeConfirmed },
   refused: { label: 'Recusado', badgeClass: shared.badgeRefused },
   expired: { label: 'Expirado', badgeClass: shared.badgeExpired },
   cancelled: { label: 'Cancelado', badgeClass: shared.badgeRefused },
-  completion_pending: { label: 'Aguardando conclusão', badgeClass: shared.badgePending },
+  awaiting_completion_confirmation: { label: 'Aguardando confirmação da conclusão', badgeClass: shared.badgePending },
   completed: { label: 'Concluído', badgeClass: shared.badgeConfirmed },
 };
 
@@ -29,6 +31,8 @@ interface ProfessionalPanelViewProps {
   initialSummary: ProfessionalDashboardSummary;
   initialProfile: MyProfessionalProfile;
   initialCustomRequests?: CustomServiceRequestItem[];
+  page?: number;
+  hasNextPage?: boolean;
 }
 
 export function ProfessionalPanelView({
@@ -38,6 +42,8 @@ export function ProfessionalPanelView({
   initialSummary,
   initialProfile,
   initialCustomRequests = [],
+  page = 1,
+  hasNextPage = false,
 }: ProfessionalPanelViewProps) {
   const router = useRouter();
   const [slots, setSlots] = useState<ProfessionalSlotItem[]>(initialSlots);
@@ -50,6 +56,8 @@ export function ProfessionalPanelView({
   const [endTime, setEndTime] = useState('11:00');
   const [slotFeedback, setSlotFeedback] = useState<{ kind: 'error' | 'success'; text: string } | null>(null);
   const [bookingFeedback, setBookingFeedback] = useState<{ kind: 'error' | 'success'; text: string } | null>(null);
+  const [completionNotice, setCompletionNotice] = useState<{ text: string } | null>(null);
+  const completionNoticeRef = useRef<HTMLParagraphElement>(null);
   const [customFeedback, setCustomFeedback] = useState<{ kind: 'error' | 'success'; text: string } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [profileName, setProfileName] = useState(initialProfile.name);
@@ -61,6 +69,9 @@ export function ProfessionalPanelView({
   useEffect(() => {
     setSummary(initialSummary);
   }, [initialSummary]);
+  useEffect(() => {
+    if (completionNotice) completionNoticeRef.current?.focus();
+  }, [completionNotice]);
 
   async function handleAddSlot(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -218,30 +229,6 @@ export function ProfessionalPanelView({
       router.refresh();
     } catch {
       setBookingFeedback({ kind: 'error', text: 'Erro de conexão ao registrar a decisão.' });
-    } finally {
-      setBusyId(null);
-    }
-  }
-
-  async function handleProposeCompletion(bookingId: string) {
-    setBookingFeedback(null);
-    setBusyId(bookingId);
-    try {
-      const res = await fetch(`/api/bookings/${bookingId}/completion`, { method: 'POST' });
-      const data = (await res.json()) as { booking?: { status: 'completion_pending' }; error?: string };
-      if (!res.ok || !data.booking) {
-        setBookingFeedback({ kind: 'error', text: data.error ?? 'Não foi possível propor a conclusão.' });
-        return;
-      }
-      setBookings((current) =>
-        current.map((booking) =>
-          booking.id === bookingId ? { ...booking, status: 'completion_pending' } : booking,
-        ),
-      );
-      setBookingFeedback({ kind: 'success', text: 'Conclusão enviada ao cliente para confirmação.' });
-      router.refresh();
-    } catch {
-      setBookingFeedback({ kind: 'error', text: 'Erro de conexão ao propor a conclusão.' });
     } finally {
       setBusyId(null);
     }
@@ -417,14 +404,20 @@ export function ProfessionalPanelView({
             </p>
           )}
 
+          {completionNotice && (
+            <p className={shared.alertSuccess} role="status" ref={completionNoticeRef} tabIndex={-1}>
+              {completionNotice.text}
+            </p>
+          )}
           {bookings.length === 0 ? (
             <p className={shared.muted} style={{ margin: 0 }}>
-              Nenhuma solicitação recebida até o momento.
+              {page > 1 ? 'Não há pedidos nesta página.' : 'Nenhuma solicitação recebida até o momento.'}
             </p>
           ) : (
             <div className={shared.stack}>
               {bookings.map((booking) => {
-                const meta = STATUS_META[booking.status];
+                const stage = getBookingStage(booking);
+                const meta = STATUS_META[stage];
                 return (
                   <article
                     key={booking.id}
@@ -454,6 +447,26 @@ export function ProfessionalPanelView({
                       <p className={shared.muted} style={{ margin: 0 }}>
                         Observação: {booking.notes}
                       </p>
+                    )}
+
+                    {(booking.status === 'confirmed' || booking.status === 'completion_pending') && stage !== 'completed' && (
+                      <p className={shared.muted} style={{ margin: 0 }}>
+                        O cliente inicia a conversa pelo WhatsApp.
+                      </p>
+                    )}
+                    {stage === 'confirmed' && booking.canReportCompletion && (
+                      <BookingCompletionButton
+                        bookingId={booking.id}
+                        action="report"
+                        onSaved={(completion) => {
+                          setBookings((previous) => previous.map((item) => (
+                            item.id === booking.id ? { ...item, ...completion, canReportCompletion: false } : item
+                          )));
+                          setCompletionNotice({ text: completion.completedAt
+                            ? 'Serviço concluído.'
+                            : 'Serviço informado. O cliente já pode confirmar a conclusão.' });
+                        }}
+                      />
                     )}
 
                     {booking.status === 'pending' && (
@@ -514,23 +527,12 @@ export function ProfessionalPanelView({
                         </div>
                       </div>
                     )}
-
-                    {booking.status === 'confirmed' &&
-                      new Date(booking.endsAt).getTime() <= Date.now() && (
-                        <button
-                          type="button"
-                          className={shared.primaryBtn}
-                          disabled={busyId === booking.id}
-                          onClick={() => handleProposeCompletion(booking.id)}
-                        >
-                          Propor conclusão do atendimento
-                        </button>
-                      )}
                   </article>
                 );
               })}
             </div>
           )}
+          <BookingPagination path="/painel" page={page} hasNextPage={hasNextPage} />
         </section>
 
         <section className={`${shared.card} ${shared.stack}`} aria-labelledby="personalizados-titulo">

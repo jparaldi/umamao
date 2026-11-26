@@ -7,6 +7,7 @@ import {
   createBookingRequest,
   decideBooking,
   listCustomerBookings,
+  saveBookingCompletion,
 } from '../../src/server/services/bookingService';
 import {
   confirmBookingCompletion,
@@ -286,6 +287,25 @@ describe('booking lifecycle (real PostgreSQL)', () => {
       [professional.id],
     );
     expect(aggregate.rows[0]).toEqual({ rating_average: '5.0', rating_count: 1 });
+  });
+
+  it('allows reviews after milestone completion and blocks change requests once reported', async () => {
+    const { db: conn, now, customer, professional, firstSlot } = await setup();
+    const bookingId = await confirmedBooking(conn, customer, professional, firstSlot.id, now);
+    const afterService = new Date('2026-11-27T15:00:00Z');
+
+    await saveBookingCompletion(conn, professional, bookingId, 'report', () => afterService);
+    await expect(
+      createBookingChangeRequest(conn, customer, bookingId, { type: 'cancel' }, now),
+    ).rejects.toMatchObject({ status: 409 });
+    await expect(
+      createBookingReview(conn, customer, bookingId, { rating: 5 }, afterService),
+    ).rejects.toMatchObject({ status: 409 });
+
+    await saveBookingCompletion(conn, customer, bookingId, 'confirm', () => afterService);
+    await expect(
+      createBookingReview(conn, customer, bookingId, { rating: 4, text: 'Ótimo!' }, afterService),
+    ).resolves.toMatchObject({ rating: 4, text: 'Ótimo!' });
   });
 
   it('does not allow reschedule requests for another professional’s slot', async () => {

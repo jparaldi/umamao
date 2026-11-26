@@ -3,8 +3,11 @@ import {
   BOOKING_PENDING_EXPIRY_HOURS,
   BOOKING_TIMEZONE,
   canTransitionBookingStatus,
+  getBookingStage,
+  canReportCompletion,
   formatBookingDateTimeBr,
   isBookingExpired,
+  parseBookingPage,
   slotsOverlap,
   validateBookingNotes,
   validateSlotWindow,
@@ -16,6 +19,13 @@ describe('domain/booking', () => {
   it('uses America/Sao_Paulo timezone and 48h pending expiry policy', () => {
     expect(BOOKING_TIMEZONE).toBe('America/Sao_Paulo');
     expect(BOOKING_PENDING_EXPIRY_HOURS).toBe(48);
+  });
+
+  it('keeps only positive page numbers with safe query offsets', () => {
+    expect(parseBookingPage('2')).toBe(2);
+    for (const invalid of [undefined, ['2', '3'], '0', '-1', '1.5', '1e5', '99999999999999999']) {
+      expect(parseBookingPage(invalid)).toBe(1);
+    }
   });
 
   describe('validateSlotWindow', () => {
@@ -70,6 +80,31 @@ describe('domain/booking', () => {
       expect(canTransitionBookingStatus('refused', 'confirmed')).toBe(false);
       expect(canTransitionBookingStatus('expired', 'confirmed')).toBe(false);
     });
+  });
+
+  it('derives all three stages without changing the stored acceptance status', () => {
+    const booking = { status: 'confirmed' as const, completionReportedAt: null, completedAt: null };
+    const reported = { ...booking, completionReportedAt: now.toISOString() };
+    expect(getBookingStage(booking)).toBe('confirmed');
+    expect(getBookingStage(reported)).toBe('awaiting_completion_confirmation');
+    expect(getBookingStage({ ...reported, completedAt: now.toISOString() })).toBe('completed');
+    for (const status of ['pending', 'refused', 'expired'] as const) {
+      expect(getBookingStage({ ...booking, status })).toBe(status);
+    }
+  });
+
+  it('allows a report only for an eligible booking at or after its end', () => {
+    const booking = {
+      status: 'confirmed' as const,
+      endsAt: now.toISOString(),
+      completionReportedAt: null,
+      completedAt: null,
+    };
+    expect(canReportCompletion(booking, new Date(now.getTime() - 1))).toBe(false);
+    expect(canReportCompletion(booking, now)).toBe(true);
+    expect(canReportCompletion(booking, new Date(now.getTime() + 1))).toBe(true);
+    expect(canReportCompletion({ ...booking, status: 'refused' }, now)).toBe(false);
+    expect(canReportCompletion({ ...booking, completionReportedAt: now.toISOString() }, now)).toBe(false);
   });
 
   describe('formatBookingDateTimeBr & validateBookingNotes', () => {

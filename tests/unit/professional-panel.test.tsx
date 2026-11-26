@@ -29,7 +29,59 @@ const initialProfile = {
   categories: ['cleaning'],
 };
 
+const professionalBooking = {
+  id: 'accepted',
+  customerId: 'cust-1',
+  customerName: 'Lucas',
+  categoryId: 'cleaning',
+  categoryName: 'Faxina',
+  slotId: 'slot-1',
+  startsAt: '2026-11-27T12:00:00.000Z',
+  endsAt: '2026-11-27T15:00:00.000Z',
+  notes: '',
+  status: 'confirmed' as const,
+  decisionReason: null,
+  createdAt: '2026-11-25T15:00:00.000Z',
+  decidedAt: '2026-11-25T16:00:00.000Z',
+  completionReportedAt: null,
+  completedAt: null,
+  canReportCompletion: false,
+};
+
 describe('ProfessionalPanelView', () => {
+  it('reports eligible work and lets the professional retry an unverifiable result', async () => {
+    const saved = { id: professionalBooking.id, completionReportedAt: professionalBooking.endsAt, completedAt: null };
+    const submit = vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response(JSON.stringify({ error: 'A conclusão não foi registrada.' }), { status: 409 }))
+      .mockRejectedValueOnce(new TypeError('Lost response'))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ booking: saved })));
+    const user = userEvent.setup();
+    render(<ProfessionalPanelView user={proUser} initialSlots={[]} initialBookings={[
+      { ...professionalBooking, canReportCompletion: true },
+      { ...professionalBooking, id: 'future' },
+    ]} initialSummary={{ availableSlots: 0, pendingRequests: 0, confirmedBookings: 1 }} initialProfile={initialProfile} />);
+    const report = () => screen.getByRole('button', { name: 'Informar que o serviço foi realizado' });
+    await user.click(report());
+    expect(await screen.findByRole('alert')).toHaveTextContent('A conclusão não foi registrada.');
+    await user.click(report());
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível verificar o resultado.');
+    await user.click(report());
+    expect(await screen.findByText('Aguardando confirmação da conclusão')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Informar que o serviço foi realizado' })).toBeNull();
+    expect(submit).toHaveBeenLastCalledWith('/api/bookings/accepted/completion', expect.objectContaining({
+      body: JSON.stringify({ action: 'report' }),
+    }));
+  });
+
+  it('explains the customer initiates contact on accepted and awaiting bookings', () => {
+    render(<ProfessionalPanelView user={proUser} initialSlots={[]} initialBookings={[
+      professionalBooking,
+      { ...professionalBooking, id: 'reported', completionReportedAt: professionalBooking.endsAt },
+    ]} initialSummary={{ availableSlots: 0, pendingRequests: 0, confirmedBookings: 0 }} initialProfile={initialProfile} />);
+    expect(screen.getAllByText('O cliente inicia a conversa pelo WhatsApp.')).toHaveLength(2);
+    expect(screen.queryByRole('link', { name: /WhatsApp/ })).toBeNull();
+  });
+
   it('shows an overview based on complete dashboard totals', () => {
     render(
       <ProfessionalPanelView
@@ -80,6 +132,9 @@ describe('ProfessionalPanelView', () => {
             decisionReason: null,
             createdAt: '2026-11-25T15:00:00.000Z',
             decidedAt: null,
+            completionReportedAt: null,
+            completedAt: null,
+            canReportCompletion: false,
           },
           {
             id: 'b-2',
@@ -95,6 +150,9 @@ describe('ProfessionalPanelView', () => {
             decisionReason: null,
             createdAt: '2026-11-25T15:05:00.000Z',
             decidedAt: null,
+            completionReportedAt: null,
+            completedAt: null,
+            canReportCompletion: false,
           },
         ]}
         initialSummary={{ availableSlots: 0, pendingRequests: 2, confirmedBookings: 0 }}
@@ -140,6 +198,9 @@ describe('ProfessionalPanelView', () => {
             decisionReason: null,
             createdAt: '2026-11-25T15:00:00.000Z',
             decidedAt: null,
+            completionReportedAt: null,
+            completedAt: null,
+            canReportCompletion: false,
           },
         ]}
         initialSummary={{ availableSlots: 0, pendingRequests: 1, confirmedBookings: 0 }}
@@ -270,16 +331,18 @@ describe('ProfessionalPanelView', () => {
     expect(screen.getByText('Aceito')).toBeInTheDocument();
   });
 
-  it('proposes completion only after a confirmed booking’s scheduled end', async () => {
+  it('reports completion only when server eligibility allows it', async () => {
     const user = userEvent.setup();
+    const endedAt = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    const startsAt = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString();
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(
-        JSON.stringify({ booking: { id: 'b-done', status: 'completion_pending' } }),
+        JSON.stringify({
+          booking: { id: 'b-done', completionReportedAt: endedAt, completedAt: null },
+        }),
         { status: 200 },
       ),
     );
-    const endedAt = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-    const startsAt = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString();
 
     render(
       <ProfessionalPanelView
@@ -300,6 +363,14 @@ describe('ProfessionalPanelView', () => {
             decisionReason: null,
             createdAt: startsAt,
             decidedAt: startsAt,
+            completionReportedAt: null,
+            completedAt: null,
+            canReportCompletion: true,
+          },
+          {
+            ...professionalBooking,
+            id: 'b-not-yet',
+            canReportCompletion: false,
           },
         ]}
         initialSummary={{ availableSlots: 0, pendingRequests: 0, confirmedBookings: 1 }}
@@ -307,13 +378,20 @@ describe('ProfessionalPanelView', () => {
       />,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Propor conclusão do atendimento' }));
-    expect(await screen.findByText('Conclusão enviada ao cliente para confirmação.')).toBeInTheDocument();
+    const buttons = screen.getAllByRole('button', { name: 'Informar que o serviço foi realizado' });
+    expect(buttons).toHaveLength(1);
+    await user.click(buttons[0]!);
+    expect(
+      await screen.findByText('Serviço informado. O cliente já pode confirmar a conclusão.'),
+    ).toBeInTheDocument();
     expect(fetchSpy).toHaveBeenCalledWith(
       '/api/bookings/b-done/completion',
-      expect.objectContaining({ method: 'POST' }),
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ action: 'report' }),
+      }),
     );
-    expect(screen.getByText('Aguardando conclusão')).toBeInTheDocument();
+    expect(screen.getByText('Aguardando confirmação da conclusão')).toBeInTheDocument();
   });
 
   it('accepts cancellation and refuses reschedule requests from customers', async () => {
@@ -344,6 +422,9 @@ describe('ProfessionalPanelView', () => {
             decisionReason: null,
             createdAt: '2026-11-25T15:00:00.000Z',
             decidedAt: '2026-11-25T16:00:00.000Z',
+            completionReportedAt: null,
+            completedAt: null,
+            canReportCompletion: false,
             pendingChangeRequest: {
               id: 'change-cancel',
               type: 'cancel',
@@ -364,6 +445,9 @@ describe('ProfessionalPanelView', () => {
             decisionReason: null,
             createdAt: '2026-11-25T15:00:00.000Z',
             decidedAt: '2026-11-25T16:00:00.000Z',
+            completionReportedAt: null,
+            completedAt: null,
+            canReportCompletion: false,
             pendingChangeRequest: {
               id: 'change-reschedule',
               type: 'reschedule',

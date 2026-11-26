@@ -42,10 +42,11 @@ export async function createBookingChangeRequest(
         professional_id: string;
         availability_slot_id: string;
         status: string;
+        completion_reported_at: Date | string | null;
         starts_at: Date | string;
       }>(
         `SELECT b.id, b.customer_id, b.professional_id, b.availability_slot_id,
-                b.status, s.starts_at
+                b.status, b.completion_reported_at, s.starts_at
            FROM bookings b
            JOIN availability_slots s ON s.id = b.availability_slot_id
           WHERE b.id = $1
@@ -59,7 +60,7 @@ export async function createBookingChangeRequest(
       if (booking.customer_id !== user.id) {
         throw new AppError(403, 'Você não tem permissão para alterar este agendamento.');
       }
-      if (booking.status !== 'confirmed') {
+      if (booking.status !== 'confirmed' || booking.completion_reported_at !== null) {
         throw new AppError(409, 'Só é possível alterar um agendamento confirmado.');
       }
       if (new Date(booking.starts_at).getTime() <= now.getTime()) {
@@ -281,9 +282,10 @@ export async function proposeBookingCompletion(
       professional_id: string;
       customer_id: string;
       status: string;
+      completion_reported_at: Date | string | null;
       ends_at: Date | string;
     }>(
-      `SELECT b.id, b.professional_id, b.customer_id, b.status, s.ends_at
+      `SELECT b.id, b.professional_id, b.customer_id, b.status, b.completion_reported_at, s.ends_at
          FROM bookings b
          JOIN availability_slots s ON s.id = b.availability_slot_id
         WHERE b.id = $1
@@ -297,16 +299,20 @@ export async function proposeBookingCompletion(
     if (booking.professional_id !== user.id) {
       throw new AppError(403, 'Você não tem permissão para concluir este agendamento.');
     }
-    if (booking.status !== 'confirmed') {
+    if (booking.status !== 'confirmed' || booking.completion_reported_at !== null) {
       throw new AppError(409, 'Só é possível propor a conclusão de um agendamento confirmado.');
     }
     if (new Date(booking.ends_at).getTime() > now.getTime()) {
       throw new AppError(409, 'Aguarde o horário do atendimento terminar antes de propor a conclusão.');
     }
-    await tx.query(`UPDATE bookings SET status = 'completion_pending', decided_at = $2 WHERE id = $1`, [
-      booking.id,
-      now.toISOString(),
-    ]);
+    await tx.query(
+      `UPDATE bookings
+          SET status = 'completion_pending',
+              completion_reported_at = COALESCE(completion_reported_at, $2),
+              decided_at = $2
+        WHERE id = $1`,
+      [booking.id, now.toISOString()],
+    );
     await createInAppNotification(tx, {
       recipientId: booking.customer_id,
       title: 'Confirme a conclusão do atendimento',
@@ -335,8 +341,11 @@ export async function confirmBookingCompletion(
       customer_id: string;
       professional_id: string;
       status: string;
+      completion_reported_at: Date | string | null;
+      completed_at: Date | string | null;
     }>(
-      `SELECT id, customer_id, professional_id, status FROM bookings WHERE id = $1 FOR UPDATE`,
+      `SELECT id, customer_id, professional_id, status, completion_reported_at, completed_at
+         FROM bookings WHERE id = $1 FOR UPDATE`,
       [bookingId],
     );
     const booking = result.rows[0];
@@ -346,13 +355,21 @@ export async function confirmBookingCompletion(
     if (booking.customer_id !== user.id) {
       throw new AppError(403, 'Você não tem permissão para confirmar este agendamento.');
     }
-    if (booking.status !== 'completion_pending') {
+    const awaitingConfirmation =
+      booking.status === 'completion_pending' ||
+      (booking.status === 'confirmed' && booking.completion_reported_at !== null && booking.completed_at === null);
+    if (!awaitingConfirmation) {
       throw new AppError(409, 'Não há uma conclusão aguardando sua confirmação.');
     }
-    await tx.query(`UPDATE bookings SET status = 'completed', decided_at = $2 WHERE id = $1`, [
-      booking.id,
-      now.toISOString(),
-    ]);
+    await tx.query(
+      `UPDATE bookings
+          SET status = 'completed',
+              completion_reported_at = COALESCE(completion_reported_at, $2),
+              completed_at = COALESCE(completed_at, $2),
+              decided_at = $2
+        WHERE id = $1`,
+      [booking.id, now.toISOString()],
+    );
     await createInAppNotification(tx, {
       recipientId: booking.professional_id,
       title: 'Atendimento concluído',
@@ -392,9 +409,12 @@ export async function createBookingReview(
         customer_id: string;
         professional_id: string;
         status: string;
-      }>(`SELECT id, customer_id, professional_id, status FROM bookings WHERE id = $1 FOR UPDATE`, [
-        bookingId,
-      ]);
+        completed_at: Date | string | null;
+      }>(
+        `SELECT id, customer_id, professional_id, status, completed_at
+           FROM bookings WHERE id = $1 FOR UPDATE`,
+        [bookingId],
+      );
       const booking = result.rows[0];
       if (!booking) {
         throw new AppError(404, 'Agendamento não encontrado.');
@@ -402,7 +422,10 @@ export async function createBookingReview(
       if (booking.customer_id !== user.id) {
         throw new AppError(403, 'Você não tem permissão para avaliar este atendimento.');
       }
-      if (booking.status !== 'completed') {
+      const isCompleted =
+        booking.status === 'completed' ||
+        (booking.status === 'confirmed' && booking.completed_at !== null);
+      if (!isCompleted) {
         throw new AppError(409, 'Você só pode avaliar um atendimento concluído.');
       }
       await tx.query(

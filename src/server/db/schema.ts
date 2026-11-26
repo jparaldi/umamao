@@ -103,6 +103,18 @@ CREATE TABLE IF NOT EXISTS booking_reviews (
 CREATE INDEX IF NOT EXISTS booking_reviews_professional_created_idx
   ON booking_reviews (professional_id, created_at DESC);
 
+ALTER TABLE bookings
+  ADD COLUMN IF NOT EXISTS completion_reported_at TIMESTAMPTZ
+    CONSTRAINT bookings_report_requires_acceptance CHECK (
+      completion_reported_at IS NULL OR status IN ('confirmed', 'completion_pending', 'completed')
+    ),
+  ADD COLUMN IF NOT EXISTS completed_at TIMESTAMPTZ
+    CONSTRAINT bookings_completion_requires_report CHECK (
+      completed_at IS NULL OR (
+        status IN ('confirmed', 'completed') AND completion_reported_at IS NOT NULL AND completed_at >= completion_reported_at
+      )
+    );
+
 CREATE TABLE IF NOT EXISTS favorite_professionals (
   customer_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   professional_id UUID NOT NULL REFERENCES professional_profiles(user_id) ON DELETE CASCADE,
@@ -147,5 +159,9 @@ CREATE INDEX IF NOT EXISTS in_app_notifications_unread_idx
 `;
 
 export async function applySchema(db: DbClient): Promise<void> {
-  await db.exec(SCHEMA_SQL);
+  await db.transaction(async (tx) => {
+    // Serialize both first-time setup and upgrades across application instances.
+    await tx.query('SELECT pg_advisory_xact_lock(137765004)');
+    await tx.exec(SCHEMA_SQL);
+  });
 }

@@ -45,6 +45,7 @@ export async function getProfessionalDashboardSummary(
            JOIN availability_slots s ON s.id = b.availability_slot_id
           WHERE b.professional_id = $1
             AND b.status IN ('confirmed', 'completion_pending')
+            AND b.completed_at IS NULL
             AND s.starts_at > $2
        ) AS "confirmedBookings"`,
     [user.id, now.toISOString()],
