@@ -31,6 +31,7 @@ const sampleProfessional = {
       description: 'Exemplo ilustrativo de organização e limpeza residencial.',
     },
   ],
+  reviews: [],
   availableSlots: [
     {
       id: 'slot-1',
@@ -108,5 +109,62 @@ describe('ProfessionalProfileView', () => {
       'href',
       '/meus-pedidos',
     );
+  });
+
+  it('sends a custom request directly to the professional without requiring an available slot', async () => {
+    const user = userEvent.setup();
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ request: { id: 'custom-1', status: 'pending' } }), { status: 201 }),
+    );
+    const customer = {
+      id: 'cust-1',
+      name: 'Ana',
+      email: 'ana@test.com',
+      role: 'customer' as const,
+      isDemo: false,
+    };
+
+    render(
+      <ProfessionalProfileView
+        initialUser={customer}
+        professional={{ ...sampleProfessional, availableSlots: [], availableSlotsCount: 0 }}
+      />,
+    );
+    await user.type(screen.getByLabelText('Resumo do serviço'), 'Instalação de ventilador');
+    await user.type(
+      screen.getByLabelText('Descreva o que precisa'),
+      'Preciso instalar dois ventiladores de teto.',
+    );
+    await user.click(screen.getByRole('button', { name: 'Enviar pedido personalizado' }));
+
+    expect(await screen.findByText(/Pedido personalizado enviado/i)).toBeInTheDocument();
+    expect(fetchSpy).toHaveBeenCalledWith(
+      '/api/custom-requests',
+      expect.objectContaining({
+        method: 'POST',
+        body: expect.stringContaining(sampleProfessional.id),
+      }),
+    );
+  });
+
+  it('shows public reviews without exposing reviewer identity', () => {
+    render(
+      <ProfessionalProfileView
+        initialUser={null}
+        professional={{
+          ...sampleProfessional,
+          reviews: [
+            {
+              rating: 5,
+              text: 'Atendimento cuidadoso.',
+              createdAt: '2026-11-25T15:00:00.000Z',
+            },
+          ],
+        }}
+      />,
+    );
+    expect(screen.getByRole('heading', { name: 'Avaliações de atendimentos concluídos' })).toBeInTheDocument();
+    expect(screen.getByText('Atendimento cuidadoso.')).toBeInTheDocument();
+    expect(screen.queryByText('Cliente reservado')).not.toBeInTheDocument();
   });
 });

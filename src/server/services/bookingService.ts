@@ -12,6 +12,7 @@ import { buildWhatsAppBookingUrl } from '../../domain/whatsapp';
 import type { AuthenticatedUser } from '../auth/session';
 import type { DbClient, DbQueryRunner } from '../db/client';
 import { AppError, isPgUniqueViolation } from './errors';
+import { createInAppNotification } from './notificationService';
 
 export interface CustomerBookingItem {
   id: string;
@@ -30,6 +31,13 @@ export interface CustomerBookingItem {
   createdAt: string;
   decidedAt: string | null;
   whatsappUrl: string | null;
+  pendingChangeRequest?: {
+    id: string;
+    type: 'cancel' | 'reschedule';
+    targetSlotId: string | null;
+  } | null;
+  candidateSlots?: Array<{ id: string; startsAt: string; endsAt: string }>;
+  reviewSubmitted?: boolean;
 }
 
 export interface ProfessionalBookingItem {
@@ -46,6 +54,11 @@ export interface ProfessionalBookingItem {
   decisionReason: string | null;
   createdAt: string;
   decidedAt: string | null;
+  pendingChangeRequest?: {
+    id: string;
+    type: 'cancel' | 'reschedule';
+    targetSlotId: string | null;
+  } | null;
 }
 
 async function expireStalePendingBookings(runner: DbQueryRunner, now: Date): Promise<void> {
@@ -113,7 +126,10 @@ export async function createBookingRequest(
     }
 
     const confirmedRes = await tx.query<{ id: string }>(
-      `SELECT id FROM bookings WHERE availability_slot_id = $1 AND status = 'confirmed' LIMIT 1`,
+      `SELECT id FROM bookings
+        WHERE availability_slot_id = $1
+          AND status IN ('confirmed', 'completion_pending', 'completed')
+        LIMIT 1`,
       [input.slotId],
     );
     if (confirmedRes.rows.length > 0) {
@@ -136,6 +152,12 @@ export async function createBookingRequest(
        VALUES ($1, $2, $3, $4, $5, $6, 'pending', $7)`,
       [bookingId, user.id, input.professionalId, input.slotId, category.id, notesResult.value, now.toISOString()],
     );
+    await createInAppNotification(tx, {
+      recipientId: input.professionalId,
+      title: 'Novo pedido de agendamento',
+      message: `Cliente solicitou: ${category.name}.`,
+      href: '/painel',
+    }, now);
   });
 
   return { id: bookingId, status: 'pending' };
@@ -160,6 +182,7 @@ export async function decideBooking(
     return await db.transaction(async (tx) => {
       const bookingRes = await tx.query<{
         id: string;
+        customer_id: string;
         professional_id: string;
         availability_slot_id: string;
         status: BookingStatus;
@@ -167,7 +190,8 @@ export async function decideBooking(
         starts_at: Date | string;
         ends_at: Date | string;
       }>(
-        `SELECT b.id, b.professional_id, b.availability_slot_id, b.status, b.created_at, s.starts_at, s.ends_at
+        `SELECT b.id, b.customer_id, b.professional_id, b.availability_slot_id, b.status,
+                b.created_at, s.starts_at, s.ends_at
            FROM bookings b
            JOIN availability_slots s ON s.id = b.availability_slot_id
           WHERE b.id = $1
@@ -211,6 +235,12 @@ export async function decideBooking(
             WHERE id = $1`,
           [booking.id, trimmedReason, now.toISOString()],
         );
+        await createInAppNotification(tx, {
+          recipientId: booking.customer_id,
+          title: 'Resposta ao pedido de agendamento',
+          message: 'O profissional recusou seu pedido de horário.',
+          href: '/meus-pedidos',
+        }, now);
         return { id: booking.id, status: 'refused' };
       }
 
@@ -224,7 +254,7 @@ export async function decideBooking(
            FROM bookings b
            JOIN availability_slots s ON s.id = b.availability_slot_id
           WHERE b.professional_id = $1
-            AND b.status = 'confirmed'
+            AND b.status IN ('confirmed', 'completion_pending', 'completed')
             AND s.starts_at < $3
             AND s.ends_at > $2
           LIMIT 1`,
@@ -243,8 +273,19 @@ export async function decideBooking(
           WHERE id = $1`,
         [booking.id, now.toISOString()],
       );
+      await createInAppNotification(tx, {
+        recipientId: booking.customer_id,
+        title: 'Agendamento confirmado',
+        message: 'O profissional confirmou seu horário.',
+        href: '/meus-pedidos',
+      }, now);
 
       // Mark competing pending requests on the same slot as refused so customers get clear status
+      const competingRequests = await tx.query<{ id: string; customer_id: string }>(
+        `SELECT id, customer_id FROM bookings
+          WHERE availability_slot_id = $1 AND id <> $2 AND status = 'pending'`,
+        [booking.availability_slot_id, booking.id],
+      );
       await tx.query(
         `UPDATE bookings
             SET status = 'refused',
@@ -255,6 +296,14 @@ export async function decideBooking(
             AND status = 'pending'`,
         [booking.availability_slot_id, booking.id, now.toISOString()],
       );
+      for (const competing of competingRequests.rows) {
+        await createInAppNotification(tx, {
+          recipientId: competing.customer_id,
+          title: 'Pedido de agendamento encerrado',
+          message: 'Este horário foi confirmado para outro cliente.',
+          href: '/meus-pedidos',
+        }, now);
+      }
 
       return { id: booking.id, status: 'confirmed' };
     });
@@ -293,6 +342,10 @@ export async function listCustomerBookings(
     decision_reason: string | null;
     created_at: Date | string;
     decided_at: Date | string | null;
+    pending_change_id: string | null;
+    pending_change_type: 'cancel' | 'reschedule' | null;
+    pending_change_slot_id: string | null;
+    has_review: boolean;
   }>(
     `SELECT
        b.id,
@@ -309,22 +362,73 @@ export async function listCustomerBookings(
        b.status,
        b.decision_reason,
        b.created_at,
-       b.decided_at
+       b.decided_at,
+       change.id AS pending_change_id,
+       change.request_type AS pending_change_type,
+       change.proposed_slot_id AS pending_change_slot_id,
+       EXISTS (SELECT 1 FROM booking_reviews r WHERE r.booking_id = b.id) AS has_review
      FROM bookings b
      JOIN professional_profiles p ON p.user_id = b.professional_id
      JOIN users u ON u.id = p.user_id
      JOIN availability_slots s ON s.id = b.availability_slot_id
+     LEFT JOIN LATERAL (
+       SELECT id, request_type, proposed_slot_id
+         FROM booking_change_requests
+        WHERE booking_id = b.id AND status = 'pending'
+        ORDER BY created_at DESC
+        LIMIT 1
+     ) change ON TRUE
      WHERE b.customer_id = $1
      ORDER BY b.created_at DESC
      LIMIT 50`,
     [user.id],
   );
 
+  const professionalIds = [...new Set(result.rows.map((row) => row.professional_id))];
+  const candidateSlots = new Map<string, Array<{ id: string; startsAt: string; endsAt: string }>>();
+  if (professionalIds.length > 0) {
+    const slotResult = await db.query<{
+      id: string;
+      professional_id: string;
+      starts_at: Date | string;
+      ends_at: Date | string;
+    }>(
+      `SELECT id, professional_id, starts_at, ends_at
+         FROM (
+           SELECT s.id, s.professional_id, s.starts_at, s.ends_at,
+                  ROW_NUMBER() OVER (PARTITION BY s.professional_id ORDER BY s.starts_at) AS slot_rank
+             FROM availability_slots s
+            WHERE s.professional_id = ANY($1::uuid[])
+              AND s.starts_at > $2
+              AND NOT EXISTS (
+                SELECT 1 FROM bookings b
+                 WHERE b.availability_slot_id = s.id
+                   AND b.status IN ('confirmed', 'completion_pending', 'completed')
+              )
+         ) available
+        WHERE slot_rank <= 10
+        ORDER BY starts_at
+        LIMIT 500`,
+      [professionalIds, now.toISOString()],
+    );
+    for (const slot of slotResult.rows) {
+      const current = candidateSlots.get(slot.professional_id) ?? [];
+      if (current.length < 10) {
+        current.push({
+          id: slot.id,
+          startsAt: new Date(slot.starts_at).toISOString(),
+          endsAt: new Date(slot.ends_at).toISOString(),
+        });
+        candidateSlots.set(slot.professional_id, current);
+      }
+    }
+  }
+
   return result.rows.map((row) => {
     const categoryName = findCategoryById(row.category_id)?.name ?? row.category_id;
     const startsAtIso = new Date(row.starts_at).toISOString();
     const whatsappUrl =
-      row.status === 'confirmed'
+      (row.status === 'confirmed' || row.status === 'completion_pending' || row.status === 'completed')
         ? buildWhatsAppBookingUrl({
             professionalPhone: row.phone_whatsapp,
             professionalName: row.professional_name,
@@ -351,6 +455,16 @@ export async function listCustomerBookings(
       createdAt: new Date(row.created_at).toISOString(),
       decidedAt: row.decided_at ? new Date(row.decided_at).toISOString() : null,
       whatsappUrl,
+      pendingChangeRequest:
+        row.pending_change_id && row.pending_change_type
+          ? {
+              id: row.pending_change_id,
+              type: row.pending_change_type,
+              targetSlotId: row.pending_change_slot_id,
+            }
+          : null,
+      candidateSlots: candidateSlots.get(row.professional_id) ?? [],
+      reviewSubmitted: Boolean(row.has_review),
     };
   });
 }
@@ -379,6 +493,9 @@ export async function listProfessionalBookings(
     decision_reason: string | null;
     created_at: Date | string;
     decided_at: Date | string | null;
+    pending_change_id: string | null;
+    pending_change_type: 'cancel' | 'reschedule' | null;
+    pending_change_slot_id: string | null;
   }>(
     `SELECT
        b.id,
@@ -392,12 +509,22 @@ export async function listProfessionalBookings(
        b.status,
        b.decision_reason,
        b.created_at,
-       b.decided_at
+       b.decided_at,
+       change.id AS pending_change_id,
+       change.request_type AS pending_change_type,
+       change.proposed_slot_id AS pending_change_slot_id
      FROM bookings b
      JOIN users u ON u.id = b.customer_id
      JOIN availability_slots s ON s.id = b.availability_slot_id
+     LEFT JOIN LATERAL (
+       SELECT id, request_type, proposed_slot_id
+         FROM booking_change_requests
+        WHERE booking_id = b.id AND status = 'pending'
+        ORDER BY created_at DESC
+        LIMIT 1
+     ) change ON TRUE
      WHERE b.professional_id = $1
-     ORDER BY (b.status = 'pending') DESC, b.created_at DESC
+     ORDER BY (b.status = 'pending') DESC, (change.id IS NOT NULL) DESC, b.created_at DESC
      LIMIT 50`,
     [user.id],
   );
@@ -416,5 +543,13 @@ export async function listProfessionalBookings(
     decisionReason: row.decision_reason,
     createdAt: new Date(row.created_at).toISOString(),
     decidedAt: row.decided_at ? new Date(row.decided_at).toISOString() : null,
+    pendingChangeRequest:
+      row.pending_change_id && row.pending_change_type
+        ? {
+            id: row.pending_change_id,
+            type: row.pending_change_type,
+            targetSlotId: row.pending_change_slot_id,
+          }
+        : null,
   }));
 }

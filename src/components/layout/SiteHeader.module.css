@@ -96,6 +96,71 @@
   padding: 0 6px;
 }
 
+.notificationCenter {
+  position: relative;
+}
+
+.notificationCenter summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.notificationCenter summary:hover {
+  background: var(--pulp);
+}
+
+.notificationMenu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 20;
+  width: min(360px, calc(100vw - 32px));
+  max-height: 70vh;
+  overflow: auto;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 12%);
+}
+
+.notificationItem {
+  display: grid;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.notificationItem a {
+  display: grid;
+  gap: 4px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.notificationItem a:hover {
+  text-decoration: underline;
+}
+
+.unreadNotification {
+  font-weight: 700;
+}
+
+.notificationItem button {
+  justify-self: start;
+  min-height: 40px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 @media (max-width: 640px) {
   .shell {
     padding: 0 16px 48px;

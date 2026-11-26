@@ -27,6 +27,7 @@ O **MVP essencial** do Umamao está implementado ponta a ponta em Next.js App Ro
 - **Perfil público (`/profissionais/[id]`):** apresentação, especialidades, região, horários livres e exemplos ilustrativos de trabalhos nos perfis demonstrativos, sem exposição pública de telefone ou e-mail.
 - **Favoritos (`/favoritos`):** clientes autenticados podem salvar profissionais na busca ou no perfil e consultar/remover sua lista privada.
 - **Agendamento e WhatsApp (`/meus-pedidos` e `/painel`):** cliente acompanha solicitações agrupadas por status (`pending`/`confirmed`/encerradas), profissional vê um resumo atualizado da agenda, gerencia disponibilidade e aceita ou recusa solicitações com prevenção atômica de conflitos no PostgreSQL, e o link de WhatsApp (`wa.me`) com serviço e data é liberado apenas após a confirmação.
+- **Fluxos adicionais:** profissionais editam o próprio perfil; clientes enviam pedidos personalizados, solicitam cancelamento ou reagendamento de agendamentos confirmados e avaliam atendimentos após a conclusão ser confirmada por ambas as partes. Notificações internas avisam os participantes e podem ser marcadas como lidas.
 
 ```bash
 npm ci
@@ -36,12 +37,13 @@ npm run dev
 Abra http://localhost:3000. Para produção local: `npm run build` e `npm start`.
 - **Banco de dados:** sem `DATABASE_URL`, o projeto utiliza PostgreSQL embarcado (`@electric-sql/pglite`) salvo em `.data/umamao-pg` e semeado com profissionais de demonstração rotulados (para habilitar login nas contas demonstrativas localmente, defina `UMAMAO_DEMO_PASSWORD` no `.env`). Para usar um servidor PostgreSQL externo, configure `POSTGRES_PASSWORD` e `DATABASE_URL` conforme `.env.example` e suba `docker compose up -d`.
 - Veja [a especificação e plano do MVP](specs/003-mvp-marketplace-booking/plan.md) e [as verificações realizadas](specs/003-mvp-marketplace-booking/verification.md).
+- Veja a [especificação dos fluxos adicionais](specs/004-marketplace-workflow-expansion/spec.md) e o [roteiro para testar cada recurso](docs/WORKFLOW-EXPANSION-TESTING.md).
 
 ## Tecnologias
 
 - **Frontend:** React + Next.js App Router + TypeScript, CSS Modules e fontes locais.
-- **Backend:** Next.js no servidor; operações de negócio serão implementadas em próximos incrementos.
-- **Banco:** PostgreSQL (escolhido, ainda não conectado).
+- **Backend:** Next.js no servidor, com regras de domínio, autenticação por sessão e serviços de aplicação.
+- **Banco:** PostgreSQL; PGlite é usado localmente e `DATABASE_URL` permite conectar um PostgreSQL externo.
 - **Linguagem:** TypeScript (Node.js LTS) para tipagem estática e compartilhamento de regras de domínio.
 - **Testes de Unidade e Cobertura:** [Vitest](https://vitest.dev/) com provedor `@vitest/coverage-v8`, configurado com *quality gate* mínimo de **80% de cobertura** (linhas, funções, branches e statements).
 - **Análise Estática e Qualidade:** SonarQube Community Build / SonarScanner integrados via relatório `lcov.info`.

@@ -1,4 +1,11 @@
-export type BookingStatus = 'pending' | 'confirmed' | 'refused' | 'expired';
+export type BookingStatus =
+  | 'pending'
+  | 'confirmed'
+  | 'refused'
+  | 'expired'
+  | 'cancelled'
+  | 'completion_pending'
+  | 'completed';
 
 export const BOOKING_TIMEZONE = 'America/Sao_Paulo';
 export const BOOKING_PENDING_EXPIRY_HOURS = 48;
