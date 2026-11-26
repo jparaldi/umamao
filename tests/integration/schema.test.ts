@@ -149,6 +149,34 @@ describe('server/db/schema (real PostgreSQL)', () => {
     `, [booking])).rejects.toThrow(/check/i);
   });
 
+  it('enables Row Level Security on every application table for Supabase PostgREST isolation', async () => {
+    db = await createMemoryDb();
+    await applySchema(db);
+
+    const { rows } = await db.query<{ relname: string; relrowsecurity: boolean }>(`
+      SELECT c.relname, c.relrowsecurity
+        FROM pg_class c
+        JOIN pg_namespace n ON n.oid = c.relnamespace
+       WHERE n.nspname = current_schema()
+         AND c.relkind = 'r'
+       ORDER BY c.relname
+    `);
+
+    expect(rows.map((r) => r.relname)).toEqual([
+      'availability_slots',
+      'booking_change_requests',
+      'booking_reviews',
+      'bookings',
+      'custom_service_requests',
+      'favorite_professionals',
+      'in_app_notifications',
+      'professional_profiles',
+      'sessions',
+      'users',
+    ]);
+    expect(rows.every((r) => r.relrowsecurity === true)).toBe(true);
+  });
+
   it.skipIf(!postgresTestUrl).each(['empty', 'legacy'])(
     'initializes an %s schema concurrently from two PostgreSQL connections',
     async (kind) => {

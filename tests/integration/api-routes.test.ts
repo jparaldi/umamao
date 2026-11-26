@@ -268,4 +268,19 @@ describe('HTTP API routes integration (real PostgreSQL)', () => {
     expect(done.booking).toEqual({ ...booking, completedAt: expect.any(String) });
     expect(await (await call(acceptedId, 'report', proCookie)).json()).toEqual(done);
   });
+
+  it('exposes /api/health with database status and safe 503 reporting on DB failure', async () => {
+    const { GET: healthGet } = await import('../../src/app/api/health/route');
+    const okRes = await healthGet();
+    expect(okRes.status).toBe(200);
+    expect(okRes.headers.get('cache-control')).toBe('no-store');
+    expect(await okRes.json()).toEqual({ status: 'ok', database: 'pglite' });
+
+    setGlobalDbForTesting(Promise.reject(new Error('connect failed postgres://user:supersecret@host:6543/postgres')));
+    const failRes = await healthGet();
+    expect(failRes.status).toBe(503);
+    const failBody = await failRes.json();
+    expect(failBody).toEqual({ status: 'error', error: 'Banco de dados indisponível.' });
+    expect(JSON.stringify(failBody)).not.toContain('supersecret');
+  });
 });
