@@ -71,6 +71,9 @@ describe('ProfessionalPanelView', () => {
             decisionReason: null,
             createdAt: '2026-11-25T15:00:00.000Z',
             decidedAt: null,
+            completionReportedAt: null,
+            completedAt: null,
+            canReportCompletion: false,
           },
           {
             id: 'b-2',
@@ -86,6 +89,9 @@ describe('ProfessionalPanelView', () => {
             decisionReason: null,
             createdAt: '2026-11-25T15:05:00.000Z',
             decidedAt: null,
+            completionReportedAt: null,
+            completedAt: null,
+            canReportCompletion: false,
           },
         ]}
         initialSummary={{ availableSlots: 0, pendingRequests: 2, confirmedBookings: 0 }}
@@ -130,6 +136,9 @@ describe('ProfessionalPanelView', () => {
             decisionReason: null,
             createdAt: '2026-11-25T15:00:00.000Z',
             decidedAt: null,
+            completionReportedAt: null,
+            completedAt: null,
+            canReportCompletion: false,
           },
         ]}
         initialSummary={{ availableSlots: 0, pendingRequests: 1, confirmedBookings: 0 }}

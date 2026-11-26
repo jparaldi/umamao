@@ -40,6 +40,8 @@ describe('MyBookingsView', () => {
             decisionReason: null,
             createdAt: '2026-11-25T15:00:00.000Z',
             decidedAt: null,
+            completionReportedAt: null,
+            completedAt: null,
             whatsappUrl: null,
           },
           {
@@ -58,6 +60,8 @@ describe('MyBookingsView', () => {
             decisionReason: null,
             createdAt: '2026-11-25T15:00:00.000Z',
             decidedAt: '2026-11-25T16:00:00.000Z',
+            completionReportedAt: null,
+            completedAt: null,
             whatsappUrl: 'https://wa.me/5511999990102?text=Ol%C3%A1',
           },
         ]}
@@ -93,6 +97,8 @@ describe('MyBookingsView', () => {
             decisionReason: null,
             createdAt: '2026-11-25T15:00:00.000Z',
             decidedAt: null,
+            completionReportedAt: null,
+            completedAt: null,
             whatsappUrl: null,
           },
           {
@@ -111,6 +117,8 @@ describe('MyBookingsView', () => {
             decisionReason: null,
             createdAt: '2026-11-25T15:00:00.000Z',
             decidedAt: '2026-11-25T16:00:00.000Z',
+            completionReportedAt: null,
+            completedAt: null,
             whatsappUrl: 'https://wa.me/5511999990102?text=Ol%C3%A1',
           },
         ]}

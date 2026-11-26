@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import type { DbQueryRunner, QueryResultRow } from '../../src/server/db/client';
 import { createMemoryDb, type DbClient } from '../../src/server/db/client';
 import { applySchema } from '../../src/server/db/schema';
 import { registerUser } from '../../src/server/services/authService';
@@ -8,7 +9,32 @@ import {
   decideBooking,
   listCustomerBookings,
   listProfessionalBookings,
+  saveBookingCompletion,
 } from '../../src/server/services/bookingService';
+import { postgresTestUrl, withPostgresConnections } from './postgres-fixture';
+
+function pauseAfterBookingLock(db: DbClient) {
+  let markLocked!: () => void;
+  let resume!: () => void;
+  const locked = new Promise<void>((resolve) => { markLocked = resolve; });
+  const released = new Promise<void>((resolve) => { resume = resolve; });
+  const client: DbClient = {
+    ...db,
+    transaction: <T>(fn: (tx: DbQueryRunner) => Promise<T>) =>
+      db.transaction((tx) => fn({
+        ...tx,
+        async query<Row extends QueryResultRow>(sql: string, params?: unknown[]) {
+          const result = await tx.query<Row>(sql, params);
+          if (sql.includes('FOR UPDATE OF b')) {
+            markLocked();
+            await released;
+          }
+          return result;
+        },
+      })),
+  };
+  return { client, locked, resume };
+}
 
 describe('server/services/bookingService (real PostgreSQL & concurrency)', () => {
   let db: DbClient | undefined;
@@ -20,24 +46,25 @@ describe('server/services/bookingService (real PostgreSQL & concurrency)', () =>
     }
   });
 
-  async function setupFixture() {
-    db = await createMemoryDb();
-    await applySchema(db);
+  async function setupFixture(connection?: DbClient) {
+    const setupDb = connection ?? await createMemoryDb();
+    if (!connection) db = setupDb;
+    await applySchema(setupDb);
     const now = new Date('2026-11-25T15:00:00Z');
 
-    const customerA = await registerUser(db, {
+    const customerA = await registerUser(setupDb, {
       name: 'Cliente A',
       email: 'ca@test.com',
       password: 'password123',
       role: 'customer',
     });
-    const customerB = await registerUser(db, {
+    const customerB = await registerUser(setupDb, {
       name: 'Cliente B',
       email: 'cb@test.com',
       password: 'password123',
       role: 'customer',
     });
-    const pro = await registerUser(db, {
+    const pro = await registerUser(setupDb, {
       name: 'Carla Pro',
       email: 'carla@test.com',
       password: 'password123',
@@ -47,7 +74,7 @@ describe('server/services/bookingService (real PostgreSQL & concurrency)', () =>
       phoneWhatsapp: '11999998888',
       categories: ['cleaning'],
     });
-    const otherPro = await registerUser(db, {
+    const otherPro = await registerUser(setupDb, {
       name: 'Outro Pro',
       email: 'outro@test.com',
       password: 'password123',
@@ -58,14 +85,119 @@ describe('server/services/bookingService (real PostgreSQL & concurrency)', () =>
       categories: ['electrical'],
     });
     const slot = await addAvailabilitySlot(
-      db,
+      setupDb,
       pro.user,
       { startsAt: '2026-11-27T12:00:00Z', endsAt: '2026-11-27T15:00:00Z' },
       now,
     );
 
-    return { db, now, customerA: customerA.user, customerB: customerB.user, pro: pro.user, otherPro: otherPro.user, slot };
+    return { db: setupDb, now, customerA: customerA.user, customerB: customerB.user, pro: pro.user, otherPro: otherPro.user, slot };
   }
+
+  it.skipIf(!postgresTestUrl).each(['report first', 'confirm first', 'report rolls back'])(
+    'uses the saved result in PostgreSQL when %s',
+    async (order) => {
+      await withPostgresConnections(async (first, second) => {
+        const { now, customerA, pro, slot } = await setupFixture(first);
+        const { id } = await createBookingRequest(first, customerA, {
+          professionalId: pro.id, slotId: slot.id, categoryId: 'cleaning',
+        }, now);
+        await decideBooking(first, pro, id, 'accept', undefined, now);
+        const atEnd = () => new Date(slot.endsAt);
+        if (order === 'report rolls back') {
+          await first.exec(`ALTER TABLE bookings ADD CONSTRAINT test_report_rollback CHECK (completion_reported_at IS NULL)`);
+        }
+        const hold = pauseAfterBookingLock(first);
+        const reportFirst = order !== 'confirm first';
+        const firstOutcome = saveBookingCompletion(
+          hold.client, reportFirst ? pro : customerA, id, reportFirst ? 'report' : 'confirm', atEnd,
+        ).then((value) => ({ value }), (error) => ({ error }));
+        const lock = await Promise.race([hold.locked.then(() => 'locked'), firstOutcome]);
+        expect(lock).toBe('locked');
+        const secondOutcome = saveBookingCompletion(
+          second, reportFirst ? customerA : pro, id, reportFirst ? 'confirm' : 'report', atEnd,
+        ).then((value) => ({ value }), (error) => ({ error }));
+        try {
+          await expect.poll(async () => {
+            const { rows } = await first.query<{ waiting: boolean }>(`
+              SELECT EXISTS (
+                SELECT 1 FROM pg_stat_activity
+                WHERE wait_event_type = 'Lock' AND query LIKE '%FOR UPDATE OF b%'
+                  AND pid <> pg_backend_pid()
+              ) AS waiting
+            `);
+            return rows[0]?.waiting;
+          }).toBe(true);
+        } finally {
+          hold.resume();
+        }
+        const reported = { id, completionReportedAt: slot.endsAt, completedAt: null };
+        if (order === 'confirm first') {
+          expect(await firstOutcome).toMatchObject({ error: { status: 409 } });
+          expect(await secondOutcome).toEqual({ value: reported });
+        } else if (order === 'report rolls back') {
+          expect(await firstOutcome).toHaveProperty('error');
+          expect(await secondOutcome).toMatchObject({ error: { status: 409 } });
+        } else {
+          expect(await firstOutcome).toEqual({ value: reported });
+          const completed = { ...reported, completedAt: slot.endsAt };
+          expect(await secondOutcome).toEqual({ value: completed });
+          expect(await Promise.all([
+            saveBookingCompletion(first, pro, id, 'report', atEnd),
+            saveBookingCompletion(second, pro, id, 'report', atEnd),
+            saveBookingCompletion(first, customerA, id, 'confirm', atEnd),
+            saveBookingCompletion(second, customerA, id, 'confirm', atEnd),
+          ])).toEqual([completed, completed, completed, completed]);
+        }
+      });
+    },
+  );
+
+  it('requires the assigned professional and requesting customer, in order at the slot end', async () => {
+    const { db: conn, now, customerA, customerB, pro, otherPro, slot } = await setupFixture();
+    const booking = await createBookingRequest(conn, customerA, {
+      professionalId: pro.id, slotId: slot.id, categoryId: 'cleaning',
+    }, now);
+    await decideBooking(conn, pro, booking.id, 'accept', undefined, now);
+    const end = new Date(slot.endsAt);
+    const before = new Date(end.getTime() - 1);
+    const after = new Date(end.getTime() + 1000);
+
+    await expect(saveBookingCompletion(conn, pro, booking.id, 'report', () => before))
+      .rejects.toMatchObject({ status: 409 });
+    await expect(saveBookingCompletion(conn, pro, booking.id, 'confirm', () => end))
+      .rejects.toMatchObject({ status: 403 });
+    await expect(saveBookingCompletion(conn, otherPro, booking.id, 'report', () => end))
+      .rejects.toMatchObject({ status: 404 });
+    await expect(saveBookingCompletion(conn, customerA, booking.id, 'confirm', () => end))
+      .rejects.toMatchObject({ status: 409 });
+    await expect(saveBookingCompletion(conn, customerB, booking.id, 'confirm', () => end))
+      .rejects.toMatchObject({ status: 404 });
+
+    expect((await listProfessionalBookings(conn, pro, before))[0]?.canReportCompletion).toBe(false);
+    expect((await listProfessionalBookings(conn, pro, end))[0]?.canReportCompletion).toBe(true);
+    const report = { id: booking.id, completionReportedAt: end.toISOString(), completedAt: null };
+    expect(await Promise.all([
+      saveBookingCompletion(conn, pro, booking.id, 'report', () => end),
+      saveBookingCompletion(conn, pro, booking.id, 'report', () => after),
+    ])).toEqual([report, report]);
+    expect((await listCustomerBookings(conn, customerA, end))[0]?.whatsappUrl).toContain('wa.me/');
+    expect((await listProfessionalBookings(conn, pro, end))[0]?.canReportCompletion).toBe(false);
+
+    await conn.exec(`ALTER TABLE bookings ADD CONSTRAINT test_failed_confirm CHECK (completed_at IS NULL)`);
+    await expect(saveBookingCompletion(conn, customerA, booking.id, 'confirm', () => after))
+      .rejects.toThrow(/test_failed_confirm/);
+    expect((await listCustomerBookings(conn, customerA, end))[0]).toMatchObject(report);
+    await conn.exec('ALTER TABLE bookings DROP CONSTRAINT test_failed_confirm');
+
+    const done = { ...report, completedAt: after.toISOString() };
+    expect(await saveBookingCompletion(conn, customerA, booking.id, 'confirm', () => after)).toEqual(done);
+    expect(await saveBookingCompletion(conn, customerA, booking.id, 'confirm', () => end)).toEqual(done);
+    expect(await saveBookingCompletion(conn, pro, booking.id, 'report', () => after)).toEqual(done);
+    expect((await listCustomerBookings(conn, customerA, end))[0]).toMatchObject({
+      ...done, status: 'confirmed', slotId: slot.id, whatsappUrl: null,
+    });
+  });
 
   it('prevents double-confirmed bookings under competing concurrent confirmations and gates WhatsApp', async () => {
     const { db: conn, now, customerA, customerB, pro, otherPro, slot } = await setupFixture();

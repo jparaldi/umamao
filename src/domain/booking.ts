@@ -1,10 +1,37 @@
 export type BookingStatus = 'pending' | 'confirmed' | 'refused' | 'expired';
+export type BookingStage = BookingStatus | 'awaiting_completion_confirmation' | 'completed';
+export type BookingCompletionAction = 'report' | 'confirm';
+
+export interface BookingCompletion {
+  completionReportedAt: string | null;
+  completedAt: string | null;
+}
+
+export function getBookingStage(booking: BookingCompletion & { status: BookingStatus }): BookingStage {
+  if (booking.status !== 'confirmed') return booking.status;
+  if (booking.completedAt) return 'completed';
+  return booking.completionReportedAt ? 'awaiting_completion_confirmation' : 'confirmed';
+}
+
+export function canReportCompletion(
+  booking: BookingCompletion & { status: BookingStatus; endsAt: string | Date },
+  now: Date,
+): boolean {
+  return getBookingStage(booking) === 'confirmed' && now.getTime() >= new Date(booking.endsAt).getTime();
+}
 
 export const BOOKING_TIMEZONE = 'America/Sao_Paulo';
 export const BOOKING_PENDING_EXPIRY_HOURS = 48;
 export const MIN_SLOT_MINUTES = 30;
 export const MAX_SLOT_MINUTES = 8 * 60;
 export const MAX_BOOKING_NOTES_LENGTH = 300;
+export const BOOKING_PAGE_SIZE = 50;
+
+export function parseBookingPage(value: string | string[] | undefined): number {
+  if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value)) return 1;
+  const page = Number(value);
+  return Number.isSafeInteger((page - 1) * BOOKING_PAGE_SIZE) ? page : 1;
+}
 
 export interface TimeWindow {
   startsAt: Date;
