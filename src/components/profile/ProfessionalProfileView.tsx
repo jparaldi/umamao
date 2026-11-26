@@ -26,6 +26,11 @@ export function ProfessionalProfileView({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [createdBookingId, setCreatedBookingId] = useState<string | null>(null);
+  const [customTitle, setCustomTitle] = useState('');
+  const [customDetails, setCustomDetails] = useState('');
+  const [customSubmitting, setCustomSubmitting] = useState(false);
+  const [customError, setCustomError] = useState<string | null>(null);
+  const [createdCustomRequest, setCreatedCustomRequest] = useState(false);
 
   async function handleRequestBooking(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -59,6 +64,33 @@ export function ProfessionalProfileView({
       );
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleCustomRequest(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setCustomError(null);
+    setCustomSubmitting(true);
+    try {
+      const res = await fetch('/api/custom-requests', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          professionalId: professional.id,
+          title: customTitle,
+          details: customDetails,
+        }),
+      });
+      const data = (await res.json()) as { request?: { id: string }; error?: string };
+      if (!res.ok || !data.request) {
+        setCustomError(data.error ?? 'Não foi possível enviar o pedido personalizado.');
+        return;
+      }
+      setCreatedCustomRequest(true);
+    } catch {
+      setCustomError('Erro de conexão ao enviar o pedido personalizado.');
+    } finally {
+      setCustomSubmitting(false);
     }
   }
 
@@ -112,6 +144,25 @@ export function ProfessionalProfileView({
             />
           )}
         </section>
+
+        {professional.reviews.length > 0 && (
+          <section className={`${shared.card} ${shared.stack}`} aria-labelledby="avaliacoes-titulo">
+            <h2 id="avaliacoes-titulo" style={{ margin: 0 }}>Avaliações de atendimentos concluídos</h2>
+            {professional.reviews.map((review, index) => (
+              <article key={`${review.createdAt}-${index}`} className={shared.stack}>
+                <div className={shared.row} style={{ justifyContent: 'space-between' }}>
+                  <strong>{review.rating} de 5 estrelas</strong>
+                  <time className={shared.muted} dateTime={review.createdAt}>
+                    {new Date(review.createdAt).toLocaleDateString('pt-BR', {
+                      timeZone: 'America/Sao_Paulo',
+                    })}
+                  </time>
+                </div>
+                {review.text && <p style={{ margin: 0 }}>{review.text}</p>}
+              </article>
+            ))}
+          </section>
+        )}
 
         {professional.isDemo && professional.portfolio.length > 0 && (
           <section className={`${shared.card} ${shared.stack}`} aria-labelledby="trabalhos-demo">
@@ -258,6 +309,66 @@ export function ProfessionalProfileView({
                   {submitting ? 'Enviando solicitação...' : 'Solicitar agendamento'}
                 </button>
               </div>
+            </form>
+          )}
+        </section>
+
+        <section className={`${shared.card} ${shared.stack}`} aria-labelledby="pedido-personalizado">
+          <h2 id="pedido-personalizado" style={{ margin: 0 }}>Precisa de um serviço personalizado?</h2>
+          <p className={shared.muted} style={{ margin: 0 }}>
+            Descreva o que precisa diretamente para {professional.name}. Este pedido não reserva horário.
+          </p>
+          {createdCustomRequest ? (
+            <div className={shared.stack} role="status">
+              <p className={shared.alertSuccess} style={{ margin: 0 }}>
+                Pedido personalizado enviado. Aguarde a resposta do profissional.
+              </p>
+              <Link href="/meus-pedidos" className={shared.primaryBtn} style={{ width: 'fit-content' }}>
+                Acompanhar em Meus pedidos
+              </Link>
+            </div>
+          ) : !initialUser ? (
+            <Link
+              href={`/entrar?next=${encodeURIComponent(`/profissionais/${professional.id}`)}`}
+              className={shared.primaryBtn}
+              style={{ width: 'fit-content' }}
+            >
+              Entrar para enviar um pedido
+            </Link>
+          ) : initialUser.role !== 'customer' ? (
+            <p className={shared.muted} style={{ margin: 0 }}>
+              Entre com uma conta de cliente para enviar um pedido personalizado.
+            </p>
+          ) : (
+            <form className={shared.stack} onSubmit={handleCustomRequest}>
+              <div className={shared.field}>
+                <label htmlFor="custom-request-title">Resumo do serviço</label>
+                <input
+                  id="custom-request-title"
+                  className={shared.input}
+                  value={customTitle}
+                  onChange={(event) => setCustomTitle(event.target.value)}
+                  minLength={4}
+                  maxLength={100}
+                  required
+                />
+              </div>
+              <div className={shared.field}>
+                <label htmlFor="custom-request-details">Descreva o que precisa</label>
+                <textarea
+                  id="custom-request-details"
+                  className={shared.textarea}
+                  value={customDetails}
+                  onChange={(event) => setCustomDetails(event.target.value)}
+                  minLength={10}
+                  maxLength={1000}
+                  required
+                />
+              </div>
+              {customError && <p className={shared.alertError} role="alert">{customError}</p>}
+              <button type="submit" className={shared.primaryBtn} disabled={customSubmitting}>
+                {customSubmitting ? 'Enviando...' : 'Enviar pedido personalizado'}
+              </button>
             </form>
           )}
         </section>

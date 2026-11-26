@@ -7,6 +7,8 @@ import { getDb } from '../../server/db';
 import { listMyAvailability } from '../../server/services/availabilityService';
 import { listProfessionalBookings } from '../../server/services/bookingService';
 import { getProfessionalDashboardSummary } from '../../server/services/professionalDashboardService';
+import { getMyProfessionalProfile } from '../../server/services/professionalProfileService';
+import { listMyCustomServiceRequests } from '../../server/services/customServiceRequestService';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,10 +27,12 @@ export default async function PainelPage({ searchParams }: {
   }
 
   const page = parseBookingPage((await searchParams).pagina);
-  const [slots, bookings, summary] = await Promise.all([
+  const [slots, bookings, summary, profile, customRequests] = await Promise.all([
     listMyAvailability(db, user),
     listProfessionalBookings(db, user, new Date(), page),
     getProfessionalDashboardSummary(db, user),
+    getMyProfessionalProfile(db, user),
+    listMyCustomServiceRequests(db, user),
   ]);
 
   return (
@@ -38,6 +42,8 @@ export default async function PainelPage({ searchParams }: {
       initialSlots={slots}
       initialBookings={bookings.slice(0, BOOKING_PAGE_SIZE)}
       initialSummary={summary}
+      initialProfile={profile}
+      initialCustomRequests={customRequests}
       page={page}
       hasNextPage={bookings.length > BOOKING_PAGE_SIZE}
     />

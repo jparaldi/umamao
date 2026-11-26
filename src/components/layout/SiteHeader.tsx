@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BrandLogo } from '../brand/BrandLogo';
+import type { InAppNotification } from '../../server/services/notificationService';
 import styles from './SiteHeader.module.css';
 
 export interface HeaderUser {
@@ -80,6 +81,7 @@ export function SiteHeader({ initialUser }: { initialUser?: HeaderUser | null })
           )}
           {user ? (
             <>
+              <NotificationCenter key={user.id} />
               <span className={styles.userTag}>{user.name}</span>
               <button type="button" className={styles.logoutBtn} onClick={handleLogout}>
                 Sair
@@ -98,5 +100,89 @@ export function SiteHeader({ initialUser }: { initialUser?: HeaderUser | null })
         </nav>
       </header>
     </>
+  );
+}
+
+function NotificationCenter() {
+  const [notifications, setNotifications] = useState<InAppNotification[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const loaded = useRef(false);
+
+  async function loadNotifications() {
+    if (loaded.current) return;
+    setError(null);
+    try {
+      const res = await fetch('/api/notifications');
+      const data = (await res.json()) as {
+        notifications?: InAppNotification[];
+        error?: string;
+      };
+      if (!res.ok || !data.notifications) {
+        throw new Error(data.error ?? 'Não foi possível carregar as notificações.');
+      }
+      setNotifications(data.notifications);
+      loaded.current = true;
+    } catch (loadError) {
+      setError(
+        loadError instanceof Error
+          ? loadError.message
+          : 'Erro de conexão ao carregar as notificações.',
+      );
+    }
+  }
+
+  async function markAsRead(notificationId: string) {
+    setError(null);
+    try {
+      const res = await fetch(`/api/notifications/${notificationId}`, { method: 'PATCH' });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) {
+        setError(data.error ?? 'Não foi possível marcar a notificação como lida.');
+        return;
+      }
+      setNotifications((current) =>
+        current.map((item) =>
+          item.id === notificationId ? { ...item, isRead: true } : item,
+        ),
+      );
+    } catch {
+      setError('Erro de conexão ao atualizar a notificação.');
+    }
+  }
+
+  const unreadCount = notifications.filter((notification) => !notification.isRead).length;
+  return (
+    <details
+      className={styles.notificationCenter}
+      onToggle={(event) => {
+        if (event.currentTarget.open) void loadNotifications();
+      }}
+    >
+      <summary aria-label={`Notificações. ${unreadCount} não lidas`}>
+        Notificações{unreadCount > 0 ? ` (${unreadCount})` : ''}
+      </summary>
+      <div className={styles.notificationMenu} aria-label="Notificações recentes">
+        <strong>Notificações recentes</strong>
+        {error && <p role="alert">{error}</p>}
+        {notifications.length === 0 && !error ? (
+          <p>Você não tem notificações.</p>
+        ) : (
+          notifications.slice(0, 5).map((notification) => (
+            <article key={notification.id} className={styles.notificationItem}>
+              <Link href={notification.href} className={notification.isRead ? '' : styles.unreadNotification}>
+                <strong>{notification.title}</strong>
+                <span>{notification.message}</span>
+              </Link>
+              {!notification.isRead && (
+                <button type="button" onClick={() => markAsRead(notification.id)}>
+                  Marcar como lida
+                </button>
+              )}
+            </article>
+          ))
+        )}
+        <Link href="/notificacoes">Ver todas</Link>
+      </div>
+    </details>
   );
 }

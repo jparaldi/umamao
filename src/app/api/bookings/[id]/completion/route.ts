@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '../../../../../server/db';
-import { handleRouteError, parseJsonBody, requireUser } from '../../../../../server/http';
+import { handleRouteError, requireUser } from '../../../../../server/http';
+import { proposeBookingCompletion } from '../../../../../server/services/bookingLifecycleService';
 import { saveBookingCompletion } from '../../../../../server/services/bookingService';
 import { AppError } from '../../../../../server/services/errors';
 
@@ -10,12 +11,31 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   try {
     const user = await requireUser(request);
     const { id } = await context.params;
-    if (!BOOKING_ID.test(id)) throw new AppError(400, 'Identificador da solicitação inválido.');
+    const rawBody = await request.text();
+    if (!rawBody.trim()) {
+      const result = await proposeBookingCompletion(await getDb(), user, id);
+      return NextResponse.json({ booking: result }, { status: 200 });
+    }
 
-    const { action } = await parseJsonBody(request);
+    if (!BOOKING_ID.test(id)) {
+      throw new AppError(400, 'Identificador da solicitação inválido.');
+    }
+
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(rawBody);
+    } catch {
+      throw new AppError(400, 'Corpo da requisição JSON inválido.');
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new AppError(400, 'Corpo da requisição deve ser um objeto JSON.');
+    }
+
+    const action = (parsed as Record<string, unknown>).action;
     if (action !== 'report' && action !== 'confirm') {
       throw new AppError(400, 'Informe uma ação de conclusão válida.');
     }
+
     const booking = await saveBookingCompletion(await getDb(), user, id.toLowerCase(), action);
     return NextResponse.json({ booking });
   } catch (error) {

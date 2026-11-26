@@ -72,7 +72,8 @@ export async function listFavoriteProfessionals(
           AND s.starts_at > NOW()
           AND NOT EXISTS (
             SELECT 1 FROM bookings b
-             WHERE b.availability_slot_id = s.id AND b.status = 'confirmed'
+             WHERE b.availability_slot_id = s.id
+               AND b.status IN ('confirmed', 'completion_pending', 'completed')
           )
      ) avail ON TRUE
      WHERE f.customer_id = $1

@@ -1,5 +1,21 @@
-export type BookingStatus = 'pending' | 'confirmed' | 'refused' | 'expired';
-export type BookingStage = BookingStatus | 'awaiting_completion_confirmation' | 'completed';
+export type BookingStatus =
+  | 'pending'
+  | 'confirmed'
+  | 'refused'
+  | 'expired'
+  | 'cancelled'
+  | 'completion_pending'
+  | 'completed';
+
+export type BookingStage =
+  | 'pending'
+  | 'confirmed'
+  | 'refused'
+  | 'expired'
+  | 'cancelled'
+  | 'awaiting_completion_confirmation'
+  | 'completed';
+
 export type BookingCompletionAction = 'report' | 'confirm';
 
 export interface BookingCompletion {
@@ -8,6 +24,8 @@ export interface BookingCompletion {
 }
 
 export function getBookingStage(booking: BookingCompletion & { status: BookingStatus }): BookingStage {
+  if (booking.status === 'completion_pending') return 'awaiting_completion_confirmation';
+  if (booking.status === 'completed') return 'completed';
   if (booking.status !== 'confirmed') return booking.status;
   if (booking.completedAt) return 'completed';
   return booking.completionReportedAt ? 'awaiting_completion_confirmation' : 'confirmed';

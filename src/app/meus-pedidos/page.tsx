@@ -5,6 +5,7 @@ import { BOOKING_PAGE_SIZE, parseBookingPage } from '../../domain/booking';
 import { getSessionUser, SESSION_COOKIE_NAME } from '../../server/auth/session';
 import { getDb } from '../../server/db';
 import { listCustomerBookings } from '../../server/services/bookingService';
+import { listMyCustomServiceRequests } from '../../server/services/customServiceRequestService';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,12 +24,16 @@ export default async function MeusPedidosPage({ searchParams }: {
   }
 
   const page = parseBookingPage((await searchParams).pagina);
-  const bookings = await listCustomerBookings(db, user, new Date(), page);
+  const [bookings, customRequests] = await Promise.all([
+    listCustomerBookings(db, user, new Date(), page),
+    listMyCustomServiceRequests(db, user),
+  ]);
   return (
     <MyBookingsView
       key={page}
       user={user}
       bookings={bookings.slice(0, BOOKING_PAGE_SIZE)}
+      customRequests={customRequests}
       page={page}
       hasNextPage={bookings.length > BOOKING_PAGE_SIZE}
     />

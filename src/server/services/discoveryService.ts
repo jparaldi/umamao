@@ -9,6 +9,12 @@ export interface PublicSlot {
   endsAt: string;
 }
 
+export interface PublicProfessionalReview {
+  rating: number;
+  text: string;
+  createdAt: string;
+}
+
 export interface PublicProfessionalSummary {
   id: string;
   name: string;
@@ -25,6 +31,7 @@ export interface PublicProfessionalSummary {
 export interface PublicProfessionalDetail extends PublicProfessionalSummary {
   availableSlots: PublicSlot[];
   portfolio: readonly DemoPortfolioWork[];
+  reviews: PublicProfessionalReview[];
 }
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -95,7 +102,8 @@ export async function searchProfessionals(
         AND s.starts_at > $1
         AND NOT EXISTS (
           SELECT 1 FROM bookings b
-          WHERE b.availability_slot_id = s.id AND b.status = 'confirmed'
+          WHERE b.availability_slot_id = s.id
+            AND b.status IN ('confirmed', 'completion_pending', 'completed')
         )
     ) avail ON TRUE
     ${whereClause}
@@ -170,7 +178,8 @@ export async function getPublicProfessionalById(
         AND s.starts_at > $2
         AND NOT EXISTS (
           SELECT 1 FROM bookings b
-          WHERE b.availability_slot_id = s.id AND b.status = 'confirmed'
+          WHERE b.availability_slot_id = s.id
+            AND b.status IN ('confirmed', 'completion_pending', 'completed')
         )
       ORDER BY s.starts_at ASC
       LIMIT 50`,
@@ -182,6 +191,18 @@ export async function getPublicProfessionalById(
     startsAt: new Date(slot.starts_at).toISOString(),
     endsAt: new Date(slot.ends_at).toISOString(),
   }));
+  const reviewsResult = await db.query<{
+    rating: number;
+    text: string;
+    created_at: Date | string;
+  }>(
+    `SELECT rating, text, created_at
+       FROM booking_reviews
+      WHERE professional_id = $1
+      ORDER BY created_at DESC
+      LIMIT 20`,
+    [professionalId],
+  );
 
   return {
     id: row.id,
@@ -196,5 +217,10 @@ export async function getPublicProfessionalById(
     isDemo: Boolean(row.is_demo),
     availableSlots,
     portfolio: getDemoPortfolio(row.id, Boolean(row.is_demo)),
+    reviews: reviewsResult.rows.map((review) => ({
+      rating: Number(review.rating),
+      text: review.text,
+      createdAt: new Date(review.created_at).toISOString(),
+    })),
   };
 }
