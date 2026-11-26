@@ -558,9 +558,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/marketplace-expansion.spec.ts": {
-    "mtime": 1795724449.6375854,
-    "seen": 1795724455.804872,
-    "ast_hash": "f629c231de12bb32873a4a1c3e162e10",
+    "mtime": 1795726174.945651,
+    "seen": 1795726188.3937347,
+    "ast_hash": "a42e749cc90009af7a7148f56b11d0b7",
     "semantic_hash": ""
   },
   "tests/e2e/mvp-journey.spec.ts": {

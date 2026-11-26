@@ -61,7 +61,15 @@ test('professional edits profile, handles a custom request, and receives an in-a
   await page.getByRole('button', { name: 'Marcar como lida' }).click();
   await expect(page.locator('summary').filter({ hasText: 'Notificações' })).toHaveText('Notificações');
   await page.getByRole('button', { name: 'Aceitar' }).click();
-  await expect(page.getByText('Pedido personalizado aceito.')).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Pedido personalizado aceito.' })).toBeVisible();
+
+  // Audit the saved state after a full page load to avoid racing the background refresh.
+  await page.reload();
+  const acceptedRequest = page.getByRole('article').filter({
+    has: page.getByRole('heading', { name: 'Organização de armário', exact: true }),
+  });
+  await expect(acceptedRequest.getByText('Aceito', { exact: true })).toBeVisible();
+  await expect(page).toHaveTitle(/Umamao/);
   expect(
     (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze())
       .violations,
